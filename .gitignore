@@ -1,0 +1,27 @@
+# Local user data -- never shared (API keys, saved region, etc.)
+.env
+config.json
+blocklist.json
+history.json
+api_keys.json
+
+# Python
+venv/
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+.pytest_cache/
+
+# Packaging output (PyInstaller, installer builds -- added later)
+build/
+dist/
+*.spec
+
+# Editors / OS / local tooling
+.vscode/
+.idea/
+.claude/
+.DS_Store
+Thumbs.db
+*.log
