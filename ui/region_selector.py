@@ -36,42 +36,94 @@ def select_region(bounds: Region | None = None) -> Region:
         root.geometry(f"{bounds.w}x{bounds.h}+{bounds.x}+{bounds.y}")
         offset_x, offset_y = bounds.x, bounds.y
 
-    root.attributes("-alpha", 0.3)
+    ACCENT = "#FF2BD6"
+    DIM_BG = "#1A1A1A"
+
+    root.attributes("-alpha", 0.4)
     root.attributes("-topmost", True)
-    root.configure(bg="gray")
+    root.configure(bg=DIM_BG)
     root.config(cursor="cross")
 
-    canvas = tk.Canvas(root, bg="gray", highlightthickness=0)
+    canvas = tk.Canvas(root, bg=DIM_BG, highlightthickness=0)
     canvas.pack(fill="both", expand=True)
+
+    readout_font = ("Consolas", 10, "bold")
 
     start = {"x": 0, "y": 0}
     rect_id = {"id": None}
+    label_bg_id = {"id": None}
+    label_text_id = {"id": None}
+    ants_job = {"id": None}
+    dash_phase = {"v": 0}
     result: dict = {}
+
+    def animate_ants() -> None:
+        if rect_id["id"] is None:
+            return
+        dash_phase["v"] = (dash_phase["v"] + 1) % 10
+        canvas.itemconfig(rect_id["id"], dashoffset=dash_phase["v"])
+        ants_job["id"] = root.after(80, animate_ants)
+
+    def update_readout(x0: int, y0: int, x1: int, y1: int) -> None:
+        w, h = abs(x1 - x0), abs(y1 - y0)
+        text = f"{w} × {h}"
+        tx, ty = min(x0, x1), min(y0, y1) - 20
+        if ty < 2:
+            ty = min(y0, y1) + 6
+
+        if label_text_id["id"] is None:
+            label_bg_id["id"] = canvas.create_rectangle(0, 0, 0, 0, fill=ACCENT, outline="")
+            label_text_id["id"] = canvas.create_text(
+                tx + 4, ty + 2, text=text, fill=DIM_BG, font=readout_font, anchor="nw"
+            )
+        else:
+            canvas.itemconfig(label_text_id["id"], text=text)
+            canvas.coords(label_text_id["id"], tx + 4, ty + 2)
+
+        bbox = canvas.bbox(label_text_id["id"])
+        if bbox:
+            canvas.coords(label_bg_id["id"], bbox[0] - 4, bbox[1] - 2, bbox[2] + 4, bbox[3] + 2)
+        canvas.tag_raise(label_text_id["id"])
 
     def on_press(event: tk.Event) -> None:
         start["x"], start["y"] = event.x, event.y
         rect_id["id"] = canvas.create_rectangle(
-            event.x, event.y, event.x, event.y, outline="red", width=2
+            event.x, event.y, event.x, event.y, outline=ACCENT, width=2, dash=(6, 4)
         )
+        update_readout(event.x, event.y, event.x, event.y)
+        animate_ants()
 
     def on_drag(event: tk.Event) -> None:
         if rect_id["id"] is not None:
             canvas.coords(rect_id["id"], start["x"], start["y"], event.x, event.y)
+            update_readout(start["x"], start["y"], event.x, event.y)
 
-    def on_release(event: tk.Event) -> None:
+    def finish_selection(x1: int, y1: int) -> None:
+        if ants_job["id"] is not None:
+            root.after_cancel(ants_job["id"])
         x0, y0 = start["x"], start["y"]
-        x1, y1 = event.x, event.y
         x, y = min(x0, x1), min(y0, y1)
         w, h = abs(x1 - x0), abs(y1 - y0)
         result["region"] = Region(x=offset_x + x, y=offset_y + y, w=w, h=h)
         root.destroy()
 
+    def on_release(event: tk.Event) -> None:
+        finish_selection(event.x, event.y)
+
+    def on_enter(_event: tk.Event) -> None:
+        if rect_id["id"] is not None:
+            x0, y0, x1, y1 = canvas.coords(rect_id["id"])
+            finish_selection(int(x1), int(y1))
+
     def on_escape(_event: tk.Event) -> None:
+        if ants_job["id"] is not None:
+            root.after_cancel(ants_job["id"])
         root.destroy()
 
     canvas.bind("<ButtonPress-1>", on_press)
     canvas.bind("<B1-Motion>", on_drag)
     canvas.bind("<ButtonRelease-1>", on_release)
+    root.bind("<Return>", on_enter)
     root.bind("<Escape>", on_escape)
 
     root.focus_force()
@@ -113,7 +165,7 @@ def show_confirmation(region: Region, duration_ms: int = 2000) -> None:
     canvas.pack(fill="both", expand=True)
     canvas.create_rectangle(
         region.x, region.y, region.x + region.w, region.y + region.h,
-        outline="red", width=3,
+        outline="#FF2BD6", width=3, dash=(6, 4),
     )
 
     root.after(duration_ms, root.destroy)

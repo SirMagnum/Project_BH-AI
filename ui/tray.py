@@ -12,8 +12,8 @@ from PIL import Image, ImageDraw
 
 logger = logging.getLogger(__name__)
 
-_BG = (26, 24, 21, 255)
-_ACCENT = (217, 138, 61, 255)
+_BG = (26, 26, 26, 255)
+_ACCENT = (255, 43, 214, 255)
 
 
 def _build_icon_image(size: int = 64) -> Image.Image:
