@@ -63,6 +63,12 @@ const currentKeyInput = document.getElementById("currentKeyInput");
 const currentKeyToggleBtn = document.getElementById("currentKeyToggleBtn");
 const savedKeysList = document.getElementById("savedKeysList");
 
+const darkModeToggle = document.getElementById("darkModeToggle");
+const intervalValue = document.getElementById("intervalValue");
+const thresholdValue = document.getElementById("thresholdValue");
+
+const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
 let sessionOn = false;
 let pausedManually = false;
 let pausedForPrivacy = false;
@@ -90,6 +96,7 @@ function setToggleVisual(running) {
   toggleLabel.textContent = running ? "Stop Session" : "Start Session";
   toggleBtn.classList.toggle("start", !running);
   toggleBtn.classList.toggle("stop", running);
+  toggleBtn.setAttribute("aria-checked", running ? "true" : "false");
   toggleIconStart.classList.toggle("hidden", running);
   toggleIconStop.classList.toggle("hidden", !running);
 
@@ -121,12 +128,63 @@ function escapeText(text) {
   return div.innerHTML;
 }
 
+// ---------- dark mode ----------
+
+function applyTheme(dark) {
+  document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
+  darkModeToggle.setAttribute("aria-checked", dark ? "true" : "false");
+}
+
+darkModeToggle.addEventListener("click", () => {
+  const dark = darkModeToggle.getAttribute("aria-checked") !== "true";
+  applyTheme(dark);
+  try {
+    localStorage.setItem("bhai-dark-mode", dark ? "1" : "0");
+  } catch (err) {
+    // ignore (private window / blocked storage)
+  }
+});
+
+try {
+  applyTheme(localStorage.getItem("bhai-dark-mode") === "1");
+} catch (err) {
+  // ignore
+}
+
 // ---------- panel switching ----------
 
 function switchPanel(name) {
+  if (name === currentPanel) return;
+  const outgoing = document.getElementById("panel-" + currentPanel);
   currentPanel = name;
+
   navItems.forEach((btn) => btn.classList.toggle("active", btn.dataset.panel === name));
-  panels.forEach((p) => p.classList.toggle("active", p.id === "panel-" + name));
+
+  const swap = () => {
+    panels.forEach((p) => p.classList.toggle("active", p.id === "panel-" + name));
+    const incoming = document.getElementById("panel-" + name);
+    if (incoming) {
+      incoming.classList.remove("slide-out");
+      if (!prefersReducedMotion) {
+        incoming.classList.add("slide-in");
+        incoming.addEventListener("animationend", () => incoming.classList.remove("slide-in"), { once: true });
+      }
+    }
+  };
+
+  if (outgoing && !prefersReducedMotion) {
+    outgoing.classList.add("slide-out");
+    outgoing.addEventListener(
+      "animationend",
+      () => {
+        outgoing.classList.remove("slide-out");
+        swap();
+      },
+      { once: true }
+    );
+  } else {
+    swap();
+  }
 
   if (name === "live") {
     startLivePolling();
@@ -228,6 +286,22 @@ function addMessage(role, text) {
   return div;
 }
 
+function typewriterReveal(el, text) {
+  if (prefersReducedMotion) {
+    el.textContent = text;
+    return;
+  }
+  el.textContent = "";
+  const CHARS_PER_TICK = 3;
+  let i = 0;
+  const tick = () => {
+    i = Math.min(text.length, i + CHARS_PER_TICK);
+    el.textContent = text.slice(0, i);
+    if (i < text.length) requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+}
+
 async function doAsk() {
   const query = queryInput.value.trim();
   if (!query || asking) return;
@@ -244,8 +318,8 @@ async function doAsk() {
 
   try {
     const result = await window.pywebview.api.ask(query);
-    pendingEl.textContent = result.answer;
     pendingEl.classList.remove("pending");
+    typewriterReveal(pendingEl, result.answer);
     setStatus(restingStatus);
   } catch (err) {
     pendingEl.textContent = "Something went wrong asking Gemini.";
@@ -325,6 +399,7 @@ function startLivePolling() {
   refreshPreview();
   refreshContextEntries();
   livePollTimer = setInterval(() => {
+    if (document.hidden) return;
     refreshPreview();
     refreshContextEntries();
   }, 1500);
@@ -458,6 +533,13 @@ welcomeSkipBtn.addEventListener("click", () => {
 
 // ---------- settings ----------
 
+intervalInput.addEventListener("input", () => {
+  intervalValue.textContent = parseFloat(intervalInput.value).toFixed(1) + "s";
+});
+thresholdInput.addEventListener("input", () => {
+  thresholdValue.textContent = parseFloat(thresholdInput.value).toFixed(1);
+});
+
 applySettingsBtn.addEventListener("click", async () => {
   const interval_s = parseFloat(intervalInput.value);
   const diff_threshold = parseFloat(thresholdInput.value);
@@ -489,7 +571,10 @@ async function refreshDiagnostics() {
 function startSettingsPolling() {
   stopSettingsPolling();
   refreshDiagnostics();
-  settingsPollTimer = setInterval(refreshDiagnostics, 2000);
+  settingsPollTimer = setInterval(() => {
+    if (document.hidden) return;
+    refreshDiagnostics();
+  }, 2000);
 }
 
 function stopSettingsPolling() {
@@ -504,7 +589,7 @@ function stopSettingsPolling() {
 function startGlobalStatusPolling() {
   stopGlobalStatusPolling();
   globalStatusTimer = setInterval(async () => {
-    if (!sessionOn || asking) return;
+    if (!sessionOn || asking || document.hidden) return;
     try {
       const status = await window.pywebview.api.get_status();
       pausedManually = status.is_paused_manual;

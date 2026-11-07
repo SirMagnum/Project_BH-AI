@@ -45,10 +45,22 @@ def _write_saved_keys(keys: list[str]) -> None:
 
 
 def list_saved_keys() -> list[dict]:
+    """Returns every key the user can switch between.
+
+    Keys set up before the multi-key list existed (just a bare
+    GEMINI_API_KEY in .env, no entry in api_keys.json) are migrated in here
+    so the active key always shows up with its own checkbox/delete control,
+    instead of the list looking empty despite a key already being active.
+    """
     current = get_current_key()
+    keys = _load_saved_keys()
+    if current and current not in keys:
+        keys.append(current)
+        _write_saved_keys(keys)
+
     return [
         {"key": k, "masked": mask_key(k), "active": k == current}
-        for k in _load_saved_keys()
+        for k in keys
     ]
 
 
