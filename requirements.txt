@@ -1,0 +1,10 @@
+mss
+opencv-python
+numpy
+pytesseract
+google-genai
+python-dotenv
+pywebview
+psutil
+pystray
+Pillow
