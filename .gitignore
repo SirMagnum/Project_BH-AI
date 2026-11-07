@@ -5,6 +5,9 @@ blocklist.json
 history.json
 api_keys.json
 
+# Internal project spec -- not for the public repo
+BH_AI_PROJECT_SPEC.md
+
 # Python
 venv/
 __pycache__/
