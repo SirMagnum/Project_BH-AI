@@ -64,6 +64,7 @@ const currentKeyToggleBtn = document.getElementById("currentKeyToggleBtn");
 const savedKeysList = document.getElementById("savedKeysList");
 
 const darkModeToggle = document.getElementById("darkModeToggle");
+const voiceBtn = document.getElementById("voiceBtn");
 const intervalValue = document.getElementById("intervalValue");
 const thresholdValue = document.getElementById("thresholdValue");
 
@@ -302,12 +303,10 @@ function typewriterReveal(el, text) {
   requestAnimationFrame(tick);
 }
 
-async function doAsk() {
-  const query = queryInput.value.trim();
+async function submitQuery(query) {
   if (!query || asking) return;
   asking = true;
   askBtn.disabled = true;
-  queryInput.value = "";
 
   addMessage("user", query);
   const pendingEl = addMessage("assistant pending", "");
@@ -331,7 +330,37 @@ async function doAsk() {
   }
 }
 
+async function doAsk() {
+  const query = queryInput.value.trim();
+  queryInput.value = "";
+  await submitQuery(query);
+}
+
 askBtn.addEventListener("click", doAsk);
+
+let voiceRecording = false;
+
+voiceBtn.addEventListener("click", async () => {
+  if (voiceRecording || asking) return;
+  voiceRecording = true;
+  voiceBtn.classList.add("recording");
+  voiceBtn.disabled = true;
+  askBtn.disabled = true;
+
+  try {
+    const result = await window.pywebview.api.ask_by_voice();
+    if (result.text) {
+      await submitQuery(result.text);
+    }
+  } catch (err) {
+    // ignore -- silence/no mic just means nothing to submit
+  } finally {
+    voiceRecording = false;
+    voiceBtn.classList.remove("recording");
+    voiceBtn.disabled = false;
+    askBtn.disabled = false;
+  }
+});
 queryInput.addEventListener("keydown", (e) => {
   if (e.key === "Enter") doAsk();
 });
@@ -558,6 +587,33 @@ saveBlocklistBtn.addEventListener("click", async () => {
   blocklistSaved.classList.add("show");
   setTimeout(() => blocklistSaved.classList.remove("show"), 1500);
 });
+
+// ---------- voice input ----------
+
+// Called from Python (voice/wake_assistant.py) as the "Hey BH-AI" listener
+// moves through "wake" (armed) -> "listening" (recording a question) ->
+// "transcribing" -> back to "wake". Mirrors the same pulsing look the
+// manual mic button gets while recording.
+function onWakeState(state) {
+  voiceBtn.classList.toggle("recording", state === "listening" || state === "transcribing");
+}
+window.onWakeState = onWakeState;
+
+// Called from Python once a wake-word-triggered question has been
+// transcribed locally.
+async function onWakeQuestion(text) {
+  if (text) await submitQuery(text);
+}
+window.onWakeQuestion = onWakeQuestion;
+
+async function refreshVoiceAvailability() {
+  try {
+    const status = await window.pywebview.api.is_voice_available();
+    voiceBtn.classList.toggle("hidden", !status.available);
+  } catch (err) {
+    voiceBtn.classList.add("hidden");
+  }
+}
 
 async function refreshDiagnostics() {
   try {
@@ -799,6 +855,8 @@ window.addEventListener("pywebviewready", async () => {
 
     const blocklist = await window.pywebview.api.get_blocklist();
     blocklistInput.value = (blocklist.terms || []).join(", ");
+
+    refreshVoiceAvailability();
 
     const hasKey = await refreshApiKeyStatus();
     if (!hasKey) {

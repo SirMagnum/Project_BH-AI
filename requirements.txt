@@ -8,3 +8,6 @@ pywebview
 psutil
 pystray
 Pillow
+pvrecorder
+faster-whisper
+local-wake

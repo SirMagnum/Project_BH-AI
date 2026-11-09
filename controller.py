@@ -124,7 +124,11 @@ class Controller:
             ):
                 continue
 
-            text = extract_text(frame)
+            try:
+                text = extract_text(frame)
+            except Exception:
+                logger.exception("OCR failed on this frame; skipping it.")
+                continue
             self._buffer.add(text, timestamp=frame.timestamp)
             self._has_seeded_context = True
 

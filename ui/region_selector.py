@@ -7,6 +7,7 @@ region within this screen/window" step of the Share Screen picker).
 
 from __future__ import annotations
 
+import gc
 import json
 import logging
 import tkinter as tk
@@ -129,6 +130,15 @@ def select_region(bounds: Region | None = None) -> Region:
     root.focus_force()
     root.mainloop()
 
+    # The canvas callbacks above close over `root`/`canvas`, forming a
+    # reference cycle that outlives root.destroy(). Reap it here, on the
+    # same thread that owns the Tcl interpreter -- otherwise Python's
+    # cyclic GC may finalize it later from another thread (e.g. the tray
+    # icon thread started in run_overlay), which crashes Tcl with
+    # "Tcl_AsyncDelete: async handler deleted by the wrong thread".
+    del root, canvas
+    gc.collect()
+
     if "region" not in result:
         raise RuntimeError("Region selection was cancelled.")
     if result["region"].w == 0 or result["region"].h == 0:
@@ -170,6 +180,8 @@ def show_confirmation(region: Region, duration_ms: int = 2000) -> None:
 
     root.after(duration_ms, root.destroy)
     root.mainloop()
+    del root, canvas
+    gc.collect()
 
 
 if __name__ == "__main__":

@@ -18,6 +18,8 @@ from capture import window_enum
 from common.types import Frame, Region
 from ui.region_selector import save_region
 from ui.tray import TrayIcon
+from voice import push_to_talk
+from voice.wake_assistant import WakeAssistant
 
 _process = psutil.Process(os.getpid())
 _process.cpu_percent()  # first call always returns 0.0; primes the baseline
@@ -213,6 +215,15 @@ class Api:
             self._window.destroy()
         return {"status": "ok"}
 
+    def is_voice_available(self) -> dict:
+        return {"available": push_to_talk.is_available()}
+
+    def ask_by_voice(self) -> dict:
+        """Records one spoken question (blocks until the user stops
+        talking or the max duration is hit) and returns its transcribed
+        text, or "" if nothing usable was captured."""
+        return {"text": push_to_talk.record_question()}
+
     def minimize_window(self) -> dict:
         if self._window is not None:
             self._window.minimize()
@@ -250,7 +261,11 @@ def run_overlay(controller) -> tuple[bool, "PendingShare | None"]:
     tray = TrayIcon(window, controller)
     tray.run_detached()
 
+    wake_assistant = WakeAssistant(window)
+    wake_assistant.start()
+
     webview.start()
+    wake_assistant.stop()
     tray.stop()
     controller.stop()
     return api.restart_requested, api.pending_share

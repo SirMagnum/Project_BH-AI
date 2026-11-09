@@ -169,6 +169,14 @@ svg {
   border-color: var(--ink-muted);
 }
 
+.voice-btn.recording {
+  animation: ledPulse 0.8s var(--steps-led) infinite;
+}
+
+.voice-btn.hidden {
+  display: none;
+}
+
 @keyframes ledPulse {
   0%, 49% { opacity: 1; }
   50%, 100% { opacity: 0.25; }
