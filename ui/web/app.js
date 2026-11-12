@@ -703,9 +703,14 @@ async function refreshHistory() {
       const body = document.createElement("div");
       body.className = "history-body hidden";
       for (const m of session.messages) {
+        const isUser = m.role === "user";
         const div = document.createElement("div");
-        div.className = "msg " + (m.role === "user" ? "user" : "assistant");
-        div.textContent = m.text;
+        div.className = "msg " + (isUser ? "user" : "assistant");
+        const textEl = document.createElement("span");
+        textEl.className = "msg-text";
+        textEl.textContent = m.text;
+        div.appendChild(textEl);
+        if (!isUser) addCopyButton(div, () => m.text);
         body.appendChild(div);
       }
 
