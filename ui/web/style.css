@@ -591,6 +591,44 @@ html, body {
   margin: var(--sp-4) 0 var(--sp-2);
 }
 
+.subheading-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.subheading-row .subheading {
+  margin: var(--sp-4) 0 var(--sp-2);
+}
+
+.icon-btn {
+  width: 24px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  color: var(--ink-faint);
+  cursor: pointer;
+  transition: background var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out);
+}
+
+.icon-btn svg {
+  width: 12px;
+  height: 12px;
+}
+
+.icon-btn:hover {
+  background: var(--glass-strong);
+  color: var(--ink);
+}
+
+.icon-btn.copied {
+  color: var(--cyan);
+}
+
 /* ---------- empty states ---------- */
 
 .chat-empty {
@@ -615,6 +653,7 @@ html, body {
 }
 
 .msg {
+  position: relative;
   max-width: 80%;
   padding: 10px 14px;
   border-radius: var(--radius-md);
@@ -645,6 +684,48 @@ html, body {
   color: var(--ink);
   font-size: 12.5px;
   border-bottom-left-radius: 4px;
+  padding-right: 34px;
+}
+
+.msg-copy {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 22px;
+  height: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--glass-strong);
+  border: 1px solid var(--glass-border);
+  border-radius: 7px;
+  color: var(--ink-muted);
+  cursor: pointer;
+  opacity: 0;
+  transform: translateY(-2px);
+  transition: opacity var(--dur-micro) var(--ease-out), transform var(--dur-micro) var(--ease-out),
+    color var(--dur-micro) var(--ease-out), border-color var(--dur-micro) var(--ease-out);
+}
+
+.msg-copy svg {
+  width: 11px;
+  height: 11px;
+}
+
+.msg.assistant:hover .msg-copy {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.msg-copy:hover {
+  color: var(--ink);
+  border-color: var(--glass-border-strong);
+}
+
+.msg-copy.copied {
+  color: var(--cyan);
+  border-color: rgba(var(--cyan-rgb), 0.5);
+  opacity: 1;
 }
 
 .typing {
@@ -1586,6 +1667,8 @@ input[type="range"]:active::-webkit-slider-thumb {
 .saved-key-remove:focus-visible,
 .rocker-mini:focus-visible,
 .ask-btn:focus-visible,
+.icon-btn:focus-visible,
+.msg-copy:focus-visible,
 #queryInput:focus-visible,
 .full-input:focus-visible,
 input[type="range"]:focus-visible {

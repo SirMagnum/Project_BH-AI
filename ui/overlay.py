@@ -250,7 +250,10 @@ def run_overlay(controller) -> tuple[bool, "PendingShare | None"]:
     tray = TrayIcon(window, controller)
     tray.run_detached()
 
-    webview.start()
+    # private_mode defaults to True (an incognito-style profile that's wiped
+    # every launch) -- that silently broke persisted localStorage prefs
+    # (dark mode, sidebar collapse) across restarts.
+    webview.start(private_mode=False)
     tray.stop()
     controller.stop()
     return api.restart_requested, api.pending_share

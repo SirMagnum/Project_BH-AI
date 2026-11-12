@@ -33,6 +33,7 @@ const previewBox = document.getElementById("previewBox");
 const previewImg = document.getElementById("previewImg");
 const previewPlaceholder = document.getElementById("previewPlaceholder");
 const currentReading = document.getElementById("currentReading");
+const copyReadingBtn = document.getElementById("copyReadingBtn");
 const readingHistory = document.getElementById("readingHistory");
 
 const intervalInput = document.getElementById("intervalInput");
@@ -211,8 +212,21 @@ navItems.forEach((btn) => {
 });
 
 collapseBtn.addEventListener("click", () => {
-  sidebar.classList.toggle("collapsed");
+  const collapsed = sidebar.classList.toggle("collapsed");
+  try {
+    localStorage.setItem("bhai-sidebar-collapsed", collapsed ? "1" : "0");
+  } catch (err) {
+    // ignore
+  }
 });
+
+try {
+  if (localStorage.getItem("bhai-sidebar-collapsed") === "1") {
+    sidebar.classList.add("collapsed");
+  }
+} catch (err) {
+  // ignore
+}
 
 // ---------- window controls ----------
 
@@ -281,10 +295,47 @@ function addMessage(role, text) {
   if (empty) empty.remove();
   const div = document.createElement("div");
   div.className = "msg " + role;
-  div.textContent = text;
+  const textEl = document.createElement("span");
+  textEl.className = "msg-text";
+  textEl.textContent = text;
+  div.appendChild(textEl);
   chatLog.appendChild(div);
   chatLog.scrollTop = chatLog.scrollHeight;
   return div;
+}
+
+const COPY_ICON =
+  '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">' +
+  '<rect x="7" y="7" width="10" height="10" rx="1.5"/><path d="M4 13V4.5A1.5 1.5 0 0 1 5.5 3H13"/></svg>';
+const CHECK_ICON =
+  '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10.5 8 14l8-8"/></svg>';
+
+async function copyText(text, btn) {
+  let ok = true;
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch (err) {
+    ok = false;
+  }
+  if (!btn || !ok) return;
+  btn.innerHTML = CHECK_ICON;
+  btn.classList.add("copied");
+  setTimeout(() => {
+    btn.innerHTML = COPY_ICON;
+    btn.classList.remove("copied");
+  }, 1100);
+}
+
+function addCopyButton(msgDiv, getText) {
+  const btn = document.createElement("button");
+  btn.className = "msg-copy";
+  btn.title = "Copy";
+  btn.innerHTML = COPY_ICON;
+  btn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    copyText(getText(), btn);
+  });
+  msgDiv.appendChild(btn);
 }
 
 function typewriterReveal(el, text) {
@@ -312,7 +363,8 @@ async function doAsk() {
 
   addMessage("user", query);
   const pendingEl = addMessage("assistant pending", "");
-  pendingEl.innerHTML = '<span class="typing"><span></span><span></span><span></span></span>';
+  pendingEl.querySelector(".msg-text").innerHTML =
+    '<span class="typing"><span></span><span></span><span></span></span>';
 
   const restingStatus = sessionOn ? "watching" : "idle";
   setStatus("thinking");
@@ -320,10 +372,11 @@ async function doAsk() {
   try {
     const result = await window.pywebview.api.ask(query);
     pendingEl.classList.remove("pending");
-    typewriterReveal(pendingEl, result.answer);
+    typewriterReveal(pendingEl.querySelector(".msg-text"), result.answer);
+    addCopyButton(pendingEl, () => result.answer);
     setStatus(restingStatus);
   } catch (err) {
-    pendingEl.textContent = "Something went wrong asking Gemini.";
+    pendingEl.querySelector(".msg-text").textContent = "Something went wrong asking Gemini.";
     pendingEl.classList.remove("pending");
     setStatus("error");
   } finally {
@@ -773,6 +826,10 @@ shareRegionBtn.addEventListener("click", () => {
   if (!shareSelectedRect) return;
   window.pywebview.api.apply_share_choice(shareSelectedRect, true, shareSelectedHwnd);
   closeShareModal();
+});
+
+copyReadingBtn.addEventListener("click", () => {
+  copyText(currentReading.textContent, copyReadingBtn);
 });
 
 clearBtn.addEventListener("click", async () => {
