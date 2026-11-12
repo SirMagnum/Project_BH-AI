@@ -243,7 +243,7 @@ def run_overlay(controller) -> tuple[bool, "PendingShare | None"]:
         resizable=True,
         frameless=True,
         easy_drag=False,
-        background_color="#F2EFE6",
+        background_color="#0B0E16",
     )
     api._window = window
 

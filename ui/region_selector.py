@@ -36,8 +36,8 @@ def select_region(bounds: Region | None = None) -> Region:
         root.geometry(f"{bounds.w}x{bounds.h}+{bounds.x}+{bounds.y}")
         offset_x, offset_y = bounds.x, bounds.y
 
-    ACCENT = "#FF2BD6"
-    DIM_BG = "#1A1A1A"
+    ACCENT = "#37E8E0"
+    DIM_BG = "#0B0E16"
 
     root.attributes("-alpha", 0.4)
     root.attributes("-topmost", True)
@@ -165,7 +165,7 @@ def show_confirmation(region: Region, duration_ms: int = 2000) -> None:
     canvas.pack(fill="both", expand=True)
     canvas.create_rectangle(
         region.x, region.y, region.x + region.w, region.y + region.h,
-        outline="#FF2BD6", width=3, dash=(6, 4),
+        outline="#37E8E0", width=3, dash=(6, 4),
     )
 
     root.after(duration_ms, root.destroy)

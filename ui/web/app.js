@@ -146,9 +146,10 @@ darkModeToggle.addEventListener("click", () => {
 });
 
 try {
-  applyTheme(localStorage.getItem("bhai-dark-mode") === "1");
+  const saved = localStorage.getItem("bhai-dark-mode");
+  applyTheme(saved === null ? true : saved === "1");
 } catch (err) {
-  // ignore
+  applyTheme(true);
 }
 
 // ---------- panel switching ----------
