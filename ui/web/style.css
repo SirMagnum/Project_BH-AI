@@ -1498,6 +1498,65 @@ input[type="range"]:active::-webkit-slider-thumb {
   max-width: 520px;
 }
 
+.about-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-2);
+  margin-top: var(--sp-3);
+  max-width: 640px;
+}
+
+.about-chip {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  background: var(--glass);
+  border: 1px solid var(--glass-border);
+  backdrop-filter: blur(var(--blur));
+  -webkit-backdrop-filter: blur(var(--blur));
+  border-radius: var(--radius-md);
+  padding: 12px 13px;
+  transition: border-color var(--dur-micro) var(--ease-out), transform var(--dur-micro) var(--ease-out);
+}
+
+.about-chip:hover {
+  border-color: var(--glass-border-strong);
+  transform: translateY(-2px);
+}
+
+.about-chip-dot {
+  flex: 0 0 auto;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin-top: 5px;
+}
+
+.about-chip-dot.cyan {
+  background: var(--cyan);
+  box-shadow: 0 0 8px rgba(var(--cyan-rgb), 0.7);
+}
+
+.about-chip-dot.magenta {
+  background: var(--magenta);
+  box-shadow: 0 0 8px rgba(var(--magenta-rgb), 0.7);
+}
+
+.about-chip strong {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--ink);
+  margin-bottom: 2px;
+}
+
+.about-chip span {
+  display: block;
+  font-size: 11.5px;
+  color: var(--ink-muted);
+  line-height: 1.45;
+}
+
 /* ---------- scrollbars ---------- */
 
 ::-webkit-scrollbar {
@@ -1511,6 +1570,51 @@ input[type="range"]:active::-webkit-slider-thumb {
 
 ::-webkit-scrollbar-track {
   background: transparent;
+}
+
+/* ---------- keyboard focus ---------- */
+
+.nav-item:focus-visible,
+.secondary-btn:focus-visible,
+.pause-btn:focus-visible,
+#toggleBtn:focus-visible,
+.eye-btn:focus-visible,
+.win-btn:focus-visible,
+.collapse-btn:focus-visible,
+.share-card:focus-visible,
+.share-tab:focus-visible,
+.saved-key-remove:focus-visible,
+.rocker-mini:focus-visible,
+.ask-btn:focus-visible,
+#queryInput:focus-visible,
+.full-input:focus-visible,
+input[type="range"]:focus-visible {
+  outline: 2px solid var(--cyan);
+  outline-offset: 2px;
+}
+
+/* ---------- hover sheen sweep (one-shot, composite-only) ---------- */
+
+.secondary-btn,
+.share-card {
+  position: relative;
+  overflow: hidden;
+}
+
+.secondary-btn::after,
+.share-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(115deg, transparent 40%, rgba(255, 255, 255, 0.22) 50%, transparent 60%);
+  transform: translateX(-120%);
+  pointer-events: none;
+}
+
+.secondary-btn:hover::after,
+.share-card:hover::after {
+  transform: translateX(120%);
+  transition: transform 600ms var(--ease-out);
 }
 
 /* ---------- reduced motion ---------- */
@@ -1530,7 +1634,9 @@ input[type="range"]:active::-webkit-slider-thumb {
   .ask-btn,
   .rocker-mini-thumb,
   .modal,
-  .share-card {
+  .share-card,
+  .secondary-btn::after,
+  .share-card::after {
     animation: none !important;
     transition: none !important;
   }

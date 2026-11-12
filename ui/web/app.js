@@ -781,6 +781,19 @@ clearBtn.addEventListener("click", async () => {
   readingHistory.innerHTML = '<div class="chat-empty">No OCR history yet.</div>';
 });
 
+// ---------- escape closes whichever modal is open ----------
+
+document.addEventListener("keydown", (e) => {
+  if (e.key !== "Escape") return;
+  if (shareModal.classList.contains("open")) {
+    closeShareModal();
+  } else if (confirmModal.classList.contains("open")) {
+    confirmModal.classList.remove("open");
+  } else if (welcomeModal.classList.contains("open")) {
+    welcomeModal.classList.remove("open");
+  }
+});
+
 // ---------- initial sync ----------
 
 window.addEventListener("pywebviewready", async () => {
