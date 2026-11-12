@@ -154,38 +154,49 @@ try {
 }
 
 // ---------- panel switching ----------
+// A true crossfade: the outgoing panel exits while the incoming one enters
+// at the same time (not a queue), direction matching the sidebar order so
+// "down the list" and "up the list" read as forward/back. Re-clicking a
+// different nav item mid-transition finalizes the in-flight one instantly
+// instead of letting two transitions stack.
+
+const PANEL_ORDER = ["live", "chat", "history", "settings", "about"];
+let finalizeInFlightPanelTransition = null;
 
 function switchPanel(name) {
   if (name === currentPanel) return;
+  if (finalizeInFlightPanelTransition) finalizeInFlightPanelTransition();
+
   const outgoing = document.getElementById("panel-" + currentPanel);
+  const incoming = document.getElementById("panel-" + name);
+  const forward = PANEL_ORDER.indexOf(name) > PANEL_ORDER.indexOf(currentPanel);
   currentPanel = name;
 
   navItems.forEach((btn) => btn.classList.toggle("active", btn.dataset.panel === name));
 
-  const swap = () => {
-    panels.forEach((p) => p.classList.toggle("active", p.id === "panel-" + name));
-    const incoming = document.getElementById("panel-" + name);
-    if (incoming) {
-      incoming.classList.remove("slide-out");
-      if (!prefersReducedMotion) {
-        incoming.classList.add("slide-in");
-        incoming.addEventListener("animationend", () => incoming.classList.remove("slide-in"), { once: true });
-      }
-    }
+  const finish = () => {
+    panels.forEach((p) => {
+      p.classList.remove("transitioning", "exit-up", "exit-down", "enter-from-bottom", "enter-from-top");
+      p.classList.toggle("active", p.id === "panel-" + name);
+    });
+    finalizeInFlightPanelTransition = null;
   };
 
-  if (outgoing && !prefersReducedMotion) {
-    outgoing.classList.add("slide-out");
-    outgoing.addEventListener(
-      "animationend",
-      () => {
-        outgoing.classList.remove("slide-out");
-        swap();
-      },
-      { once: true }
-    );
+  if (!outgoing || !incoming || prefersReducedMotion) {
+    finish();
   } else {
-    swap();
+    incoming.classList.add("active", "transitioning", forward ? "enter-from-bottom" : "enter-from-top");
+    outgoing.classList.add("transitioning", forward ? "exit-up" : "exit-down");
+
+    let pending = 2;
+    const onOneDone = () => {
+      pending -= 1;
+      if (pending === 0) finish();
+    };
+    outgoing.addEventListener("animationend", onOneDone, { once: true });
+    incoming.addEventListener("animationend", onOneDone, { once: true });
+
+    finalizeInFlightPanelTransition = finish;
   }
 
   if (name === "live") {
