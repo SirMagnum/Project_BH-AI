@@ -29,9 +29,12 @@ leaves your machine, and only when you ask a question.
 
 ## Requirements
 
-- Windows 10/11 (the app uses Windows-specific APIs: WebView2, DWM, window
-  enumeration -- it will not run on macOS/Linux)
+- Windows 10/11 (the app uses Windows-specific APIs: DWM, window
+  enumeration -- it will not run on macOS/Linux). Real Mica/Acrylic window
+  translucency specifically needs Windows 11 22H2 (build 22621) or later;
+  on older Windows the window still works, just without that effect.
 - Python 3.11+
+- Node.js 18+ (the desktop shell is Electron)
 - [Tesseract OCR](https://github.com/UB-Mannheim/tesseract/wiki) installed
   (default path `C:\Program Files\Tesseract-OCR\`). A bundled, no-install
   build is planned but not done yet -- see Roadmap.
@@ -45,7 +48,8 @@ cd Project_BH-AI
 python -m venv venv
 venv\Scripts\activate
 pip install -r requirements.txt
-python main.py
+npm install
+npm start
 ```
 
 On first launch you'll be asked to drag-select the region to watch, then
@@ -75,10 +79,19 @@ diff/      change detection (gates OCR calls)
 ocr/       OCR engine wrapper
 memory/    rolling context buffer, session history
 ai/        Gemini client
-ui/        pywebview overlay, region selector, tray icon
+ui/        region selector (Tkinter), frontend (ui/web/)
 controller.py   orchestrates all of the above
-main.py         entry point
+server.py       Flask sidecar -- exposes the controller over local HTTP
+electron/       Electron shell: window, tray, real Mica/Acrylic glass,
+                spawns & talks to server.py
 ```
+
+The desktop shell is Electron (not a Python GUI toolkit), specifically so the
+window can use Windows' own translucent Mica/Acrylic material -- the same
+kind of effect as macOS "vibrancy" -- which needs a real native window;
+nothing embedded in a page can fake it convincingly. `electron/main.js`
+spawns `server.py` as a background process on launch and talks to it over
+`localhost` only; the two stay paired for the life of the app.
 
 ## Privacy
 

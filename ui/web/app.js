@@ -230,8 +230,8 @@ try {
 
 // ---------- window controls ----------
 
-minimizeBtn.addEventListener("click", () => window.pywebview.api.minimize_window());
-closeBtn.addEventListener("click", () => window.pywebview.api.close_window());
+minimizeBtn.addEventListener("click", () => window.bhai.minimizeWindow());
+closeBtn.addEventListener("click", () => window.bhai.closeWindow());
 
 // ---------- session toggle ----------
 
@@ -242,7 +242,7 @@ toggleBtn.addEventListener("click", async () => {
   }
   toggleBtn.disabled = true;
   try {
-    await window.pywebview.api.start_session();
+    await window.bhai.call("start_session");
     sessionOn = true;
     setToggleVisual(true);
     setStatus("watching");
@@ -259,7 +259,7 @@ confirmStopBtn.addEventListener("click", async () => {
   confirmModal.classList.remove("open");
   toggleBtn.disabled = true;
   try {
-    await window.pywebview.api.stop_session();
+    await window.bhai.call("stop_session");
     sessionOn = false;
     setToggleVisual(false);
     setStatus("idle");
@@ -272,12 +272,12 @@ pauseBtn.addEventListener("click", async () => {
   pauseBtn.disabled = true;
   try {
     if (!pausedManually) {
-      await window.pywebview.api.pause_session();
+      await window.bhai.call("pause_session");
       pausedManually = true;
       setPauseVisual(true);
       setStatus("paused");
     } else {
-      await window.pywebview.api.resume_session();
+      await window.bhai.call("resume_session");
       pausedManually = false;
       setPauseVisual(false);
       setStatus("watching");
@@ -370,7 +370,7 @@ async function doAsk() {
   setStatus("thinking");
 
   try {
-    const result = await window.pywebview.api.ask(query);
+    const result = await window.bhai.call("ask", { query });
     pendingEl.classList.remove("pending");
     typewriterReveal(pendingEl.querySelector(".msg-text"), result.answer);
     addCopyButton(pendingEl, () => result.answer);
@@ -402,7 +402,7 @@ function formatRelativeTime(unixSeconds) {
 
 async function refreshPreview() {
   try {
-    const result = await window.pywebview.api.get_preview();
+    const result = await window.bhai.call("get_preview");
     if (result.has_frame) {
       previewImg.src = result.image;
       previewImg.classList.remove("hidden");
@@ -421,7 +421,7 @@ async function refreshPreview() {
 
 async function refreshContextEntries() {
   try {
-    const result = await window.pywebview.api.get_context_entries();
+    const result = await window.bhai.call("get_context_entries");
     const entries = result.entries || [];
 
     if (entries.length === 0) {
@@ -484,7 +484,7 @@ currentKeyToggleBtn.addEventListener("click", () =>
 
 async function refreshApiKeyStatus() {
   try {
-    const status = await window.pywebview.api.get_api_key_status();
+    const status = await window.bhai.call("get_api_key_status");
     apiKeyStatus.textContent = status.has_key ? "A key is saved." : "No key saved yet.";
     apiKeyStatus.classList.toggle("has-key", status.has_key);
     return status.has_key;
@@ -495,7 +495,7 @@ async function refreshApiKeyStatus() {
 
 async function refreshCurrentKey() {
   try {
-    const result = await window.pywebview.api.get_current_key();
+    const result = await window.bhai.call("get_current_key");
     currentKeyInput.value = result.key || "";
   } catch (err) {
     // ignore
@@ -504,7 +504,7 @@ async function refreshCurrentKey() {
 
 async function refreshSavedKeys() {
   try {
-    const result = await window.pywebview.api.list_saved_keys();
+    const result = await window.bhai.call("list_saved_keys");
     const keys = result.keys || [];
 
     if (keys.length === 0) {
@@ -527,7 +527,7 @@ async function refreshSavedKeys() {
           check.checked = true; // exactly one key is always active
           return;
         }
-        await window.pywebview.api.set_active_key(entry.key);
+        await window.bhai.call("set_active_key", { key: entry.key });
         await refreshApiKeyStatus();
         await refreshCurrentKey();
         await refreshSavedKeys();
@@ -543,7 +543,7 @@ async function refreshSavedKeys() {
       remove.innerHTML =
         '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h12"/><path d="M8 6V4.5a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1V6"/><path d="M5.5 6 6 16a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1l.5-10"/></svg>';
       remove.addEventListener("click", async () => {
-        await window.pywebview.api.remove_saved_key(entry.key);
+        await window.bhai.call("remove_saved_key", { key: entry.key });
         await refreshApiKeyStatus();
         await refreshCurrentKey();
         await refreshSavedKeys();
@@ -562,7 +562,7 @@ async function refreshSavedKeys() {
 saveApiKeyBtn.addEventListener("click", async () => {
   const key = apiKeyInput.value.trim();
   if (!key) return;
-  await window.pywebview.api.set_api_key(key);
+  await window.bhai.call("set_api_key", { key });
   apiKeyInput.value = "";
   await refreshApiKeyStatus();
   await refreshCurrentKey();
@@ -574,7 +574,7 @@ saveApiKeyBtn.addEventListener("click", async () => {
 welcomeSaveBtn.addEventListener("click", async () => {
   const key = welcomeApiKeyInput.value.trim();
   if (!key) return;
-  await window.pywebview.api.set_api_key(key);
+  await window.bhai.call("set_api_key", { key });
   welcomeModal.classList.remove("open");
   refreshApiKeyStatus();
   refreshCurrentKey();
@@ -597,7 +597,7 @@ thresholdInput.addEventListener("input", () => {
 applySettingsBtn.addEventListener("click", async () => {
   const interval_s = parseFloat(intervalInput.value);
   const diff_threshold = parseFloat(thresholdInput.value);
-  await window.pywebview.api.update_settings(interval_s, diff_threshold);
+  await window.bhai.call("update_settings", { interval_s, diff_threshold });
   settingsSaved.textContent = "Saved";
   settingsSaved.classList.add("show");
   setTimeout(() => settingsSaved.classList.remove("show"), 1500);
@@ -608,14 +608,14 @@ saveBlocklistBtn.addEventListener("click", async () => {
     .split(",")
     .map((s) => s.trim())
     .filter(Boolean);
-  await window.pywebview.api.update_blocklist(terms);
+  await window.bhai.call("update_blocklist", { terms });
   blocklistSaved.classList.add("show");
   setTimeout(() => blocklistSaved.classList.remove("show"), 1500);
 });
 
 async function refreshDiagnostics() {
   try {
-    const usage = await window.pywebview.api.get_resource_usage();
+    const usage = await window.bhai.call("get_resource_usage");
     diagnosticsRow.textContent = `CPU: ${usage.cpu_percent.toFixed(1)}% · Memory: ${usage.memory_mb} MB`;
   } catch (err) {
     // ignore transient errors while polling
@@ -645,7 +645,7 @@ function startGlobalStatusPolling() {
   globalStatusTimer = setInterval(async () => {
     if (!sessionOn || asking || document.hidden) return;
     try {
-      const status = await window.pywebview.api.get_status();
+      const status = await window.bhai.call("get_status");
       pausedManually = status.is_paused_manual;
       pausedForPrivacy = status.is_paused_privacy;
       setPauseVisual(pausedManually);
@@ -681,7 +681,7 @@ function formatSessionTime(unixSeconds) {
 
 async function refreshHistory() {
   try {
-    const result = await window.pywebview.api.get_session_history();
+    const result = await window.bhai.call("get_session_history");
     const sessions = result.sessions || [];
 
     if (sessions.length === 0) {
@@ -751,7 +751,7 @@ async function openShareModal() {
   shareGrid.innerHTML = '<div class="chat-empty">Loading targets...</div>';
 
   try {
-    shareTargets = await window.pywebview.api.list_share_targets();
+    shareTargets = await window.bhai.call("list_share_targets");
   } catch (err) {
     shareGrid.innerHTML = '<div class="chat-empty">Could not list screens/windows.</div>';
     return;
@@ -823,13 +823,21 @@ shareBtn2.addEventListener("click", openShareModal);
 
 shareFullBtn.addEventListener("click", () => {
   if (!shareSelectedRect) return;
-  window.pywebview.api.apply_share_choice(shareSelectedRect, false, shareSelectedHwnd);
+  window.bhai.call("apply_share_choice", {
+    rect: shareSelectedRect,
+    with_subregion: false,
+    hwnd: shareSelectedHwnd,
+  });
   closeShareModal();
 });
 
 shareRegionBtn.addEventListener("click", () => {
   if (!shareSelectedRect) return;
-  window.pywebview.api.apply_share_choice(shareSelectedRect, true, shareSelectedHwnd);
+  window.bhai.call("apply_share_choice", {
+    rect: shareSelectedRect,
+    with_subregion: true,
+    hwnd: shareSelectedHwnd,
+  });
   closeShareModal();
 });
 
@@ -838,7 +846,7 @@ copyReadingBtn.addEventListener("click", () => {
 });
 
 clearBtn.addEventListener("click", async () => {
-  await window.pywebview.api.clear_context();
+  await window.bhai.call("clear_context");
   currentReading.textContent = "Nothing read yet.";
   readingHistory.innerHTML = '<div class="chat-empty">No OCR history yet.</div>';
 });
@@ -857,12 +865,15 @@ document.addEventListener("keydown", (e) => {
 });
 
 // ---------- initial sync ----------
+// window.bhai is synchronously available as soon as this script runs
+// (exposed by the preload script before page scripts execute), unlike
+// pywebview's old async "pywebviewready" event -- no readiness wait needed.
 
-window.addEventListener("pywebviewready", async () => {
+(async () => {
   try {
     startLivePolling(); // Live View is the default panel on launch
 
-    const status = await window.pywebview.api.get_status();
+    const status = await window.bhai.call("get_status");
     sessionOn = status.is_running;
     if (sessionOn) {
       setToggleVisual(true);
@@ -873,7 +884,7 @@ window.addEventListener("pywebviewready", async () => {
       regionInfo.textContent = `Watching ${r.w}×${r.h} at (${r.x}, ${r.y})`;
     }
 
-    const blocklist = await window.pywebview.api.get_blocklist();
+    const blocklist = await window.bhai.call("get_blocklist");
     blocklistInput.value = (blocklist.terms || []).join(", ");
 
     const hasKey = await refreshApiKeyStatus();
@@ -883,4 +894,8 @@ window.addEventListener("pywebviewready", async () => {
   } catch (err) {
     // ignore
   }
+})();
+
+window.bhai.onNativeGlassStatus((isNative) => {
+  document.documentElement.setAttribute("data-native-glass", isNative ? "true" : "false");
 });

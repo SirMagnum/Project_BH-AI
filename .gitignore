@@ -8,6 +8,9 @@ api_keys.json
 # Internal project spec -- not for the public repo
 BH_AI_PROJECT_SPEC.md
 
+# Node / Electron
+node_modules/
+
 # Python
 venv/
 __pycache__/

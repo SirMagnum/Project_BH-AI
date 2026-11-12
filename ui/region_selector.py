@@ -172,13 +172,32 @@ def show_confirmation(region: Region, duration_ms: int = 2000) -> None:
     root.mainloop()
 
 
+def _parse_bounds(value: str) -> Region:
+    x, y, w, h = (int(part) for part in value.split(","))
+    return Region(x=x, y=y, w=w, h=h)
+
+
 if __name__ == "__main__":
-    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+    import argparse
+    import sys
 
-    selected = select_region()
-    logger.info("Selected region: %s", selected)
+    logging.basicConfig(level=logging.WARNING, format="%(asctime)s %(levelname)s %(message)s")
 
-    save_region(selected)
-    logger.info("Saved region to %s", DEFAULT_CONFIG_PATH)
+    parser = argparse.ArgumentParser(description="Interactive drag-select overlay.")
+    parser.add_argument(
+        "--bounds", type=_parse_bounds, default=None,
+        help="x,y,w,h -- constrains the overlay to this rect instead of the full screen.",
+    )
+    args = parser.parse_args()
 
-    show_confirmation(selected)
+    # Subprocess protocol for server.py: on success, print exactly one line
+    # of JSON to stdout and exit 0. On cancel (Escape) or a zero-size
+    # selection, print to stderr only and exit 1 -- never raise past this
+    # point, since the caller distinguishes success/cancel by exit code.
+    try:
+        selected = select_region(bounds=args.bounds)
+    except RuntimeError as exc:
+        print(str(exc), file=sys.stderr)
+        sys.exit(1)
+
+    print(json.dumps({"x": selected.x, "y": selected.y, "w": selected.w, "h": selected.h}))
