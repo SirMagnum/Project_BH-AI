@@ -11,11 +11,11 @@
   --bg-2: #141026;
   --bg-3: #0c1a22;
 
-  --glass: rgba(255, 255, 255, 0.07);
-  --glass-strong: rgba(255, 255, 255, 0.12);
-  --glass-border: rgba(255, 255, 255, 0.14);
-  --glass-border-strong: rgba(255, 255, 255, 0.24);
-  --glass-highlight: rgba(255, 255, 255, 0.22);
+  --glass: rgba(255, 255, 255, 0.11);
+  --glass-strong: rgba(255, 255, 255, 0.18);
+  --glass-border: rgba(255, 255, 255, 0.16);
+  --glass-border-strong: rgba(255, 255, 255, 0.28);
+  --glass-highlight: rgba(255, 255, 255, 0.4);
 
   --ink: #f2f5f7;
   --ink-muted: #aab2c4;
@@ -93,18 +93,100 @@ html, body {
 }
 
 /* ---------- ambient background wash ---------- */
+/*
+  The glass panels need real shapes behind them to actually show a blur --
+  blurring a smooth gradient looks identical to not blurring it at all,
+  which read as "just a tinted background" instead of frosted glass. These
+  orbs are vivid and fairly solid on their own; the panels' backdrop-filter
+  then visibly mutes/smears whichever part of an orb sits underneath them,
+  while the same orb stays vivid wherever it shows through a gap -- that
+  contrast is what actually sells the glass.
+*/
 
 .bg-wash {
   position: fixed;
   inset: 0;
   z-index: 0;
   pointer-events: none;
-  background:
-    radial-gradient(60% 55% at 14% 8%, rgba(var(--magenta-rgb), 0.26), transparent 60%),
-    radial-gradient(55% 50% at 92% 18%, rgba(var(--cyan-rgb), 0.20), transparent 60%),
-    radial-gradient(70% 60% at 50% 100%, var(--bg-2), transparent 60%),
-    linear-gradient(160deg, var(--bg-1), var(--bg-3));
+  overflow: hidden;
+  background: linear-gradient(160deg, var(--bg-1), var(--bg-3));
   transition: background var(--dur-panel) var(--ease-out);
+}
+
+:root[data-theme="light"] .bg-wash {
+  background: linear-gradient(160deg, var(--bg-1), var(--bg-3) 70%);
+}
+
+.orb {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(56px);
+  opacity: 0.55;
+  will-change: transform;
+}
+
+:root[data-theme="light"] .orb {
+  opacity: 0.4;
+}
+
+.orb-magenta {
+  background: radial-gradient(circle at 35% 35%, #ff7fd4, var(--magenta) 55%, transparent 75%);
+}
+
+.orb-cyan {
+  background: radial-gradient(circle at 35% 35%, #8bfff8, var(--cyan) 55%, transparent 75%);
+}
+
+.orb-a {
+  width: 420px;
+  height: 420px;
+  left: -60px;
+  top: -80px;
+  animation: orbDriftA 26s ease-in-out infinite;
+}
+
+.orb-b {
+  width: 320px;
+  height: 320px;
+  left: 190px;
+  top: 220px;
+  animation: orbDriftB 22s ease-in-out infinite;
+}
+
+.orb-c {
+  width: 380px;
+  height: 380px;
+  right: -80px;
+  bottom: -100px;
+  animation: orbDriftC 30s ease-in-out infinite;
+}
+
+.orb-d {
+  width: 260px;
+  height: 260px;
+  right: 140px;
+  top: -60px;
+  animation: orbDriftD 24s ease-in-out infinite;
+}
+
+@keyframes orbDriftA {
+  0%, 100% { transform: translate(0, 0); }
+  50% { transform: translate(40px, 30px); }
+}
+
+@keyframes orbDriftB {
+  0%, 100% { transform: translate(0, 0); }
+  50% { transform: translate(-30px, 25px); }
+}
+
+@keyframes orbDriftC {
+  0%, 100% { transform: translate(0, 0); }
+  50% { transform: translate(-35px, -25px); }
+}
+
+@keyframes orbDriftD {
+  0%, 100% { transform: translate(0, 0); }
+  50% { transform: translate(25px, 20px); }
 }
 
 .app {
@@ -138,8 +220,9 @@ html, body {
 .input-wrap.cmdline {
   background: var(--glass);
   border: 1px solid var(--glass-border);
-  backdrop-filter: blur(var(--blur)) saturate(140%);
-  -webkit-backdrop-filter: blur(var(--blur)) saturate(140%);
+  backdrop-filter: blur(var(--blur)) saturate(165%);
+  -webkit-backdrop-filter: blur(var(--blur)) saturate(165%);
+  box-shadow: inset 0 1px 0 var(--glass-highlight);
 }
 
 /* ---------- titlebar ---------- */
@@ -1044,8 +1127,7 @@ html, body {
   display: none;
   position: fixed;
   inset: 0;
-  background: rgba(5, 6, 10, 0.55);
-  backdrop-filter: blur(3px);
+  background: rgba(5, 6, 10, 0.32);
   align-items: center;
   justify-content: center;
   z-index: 50;
@@ -1719,7 +1801,8 @@ input[type="range"]:focus-visible {
   .modal,
   .share-card,
   .secondary-btn::after,
-  .share-card::after {
+  .share-card::after,
+  .orb {
     animation: none !important;
     transition: none !important;
   }
