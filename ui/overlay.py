@@ -7,6 +7,7 @@ from __future__ import annotations
 import base64
 import logging
 import os
+import time
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -16,6 +17,7 @@ import webview
 
 from capture import window_enum
 from common.types import Frame, Region
+from ui import native_glass
 from ui.region_selector import save_region
 from ui.tray import TrayIcon
 
@@ -244,16 +246,44 @@ def run_overlay(controller) -> tuple[bool, "PendingShare | None"]:
         frameless=True,
         easy_drag=False,
         background_color="#0B0E16",
+        transparent=True,
     )
     api._window = window
 
     tray = TrayIcon(window, controller)
     tray.run_detached()
 
+    def _apply_native_glass() -> None:
+        # Real Windows Mica/Acrylic (DWM blurs the actual desktop behind the
+        # window) -- not CSS backdrop-filter, which only ever sees other
+        # content inside the same page. Best-effort: an older/unsupported
+        # Windows just leaves the window opaque, never crashes the app.
+        ok = False
+        try:
+            # window.native is set by the GUI backend shortly after this
+            # callback fires, not before -- wait for it instead of racing it.
+            for _ in range(20):
+                if window.native is not None:
+                    break
+                time.sleep(0.05)
+            else:
+                raise RuntimeError("window.native never became available")
+
+            hwnd = int(window.native.Handle.ToInt64())
+            ok = native_glass.apply_glass_backdrop(hwnd)
+        except Exception:
+            logger.exception("Could not apply native glass backdrop; window stays opaque")
+        # Lets the page know whether it should lean on the real OS blur (and
+        # go lighter/more transparent) or keep the opaque CSS-only fallback
+        # look -- there's no way to detect this from CSS alone.
+        window.evaluate_js(
+            f"document.documentElement.setAttribute('data-native-glass', '{'true' if ok else 'false'}')"
+        )
+
     # private_mode defaults to True (an incognito-style profile that's wiped
     # every launch) -- that silently broke persisted localStorage prefs
     # (dark mode, sidebar collapse) across restarts.
-    webview.start(private_mode=False)
+    webview.start(func=_apply_native_glass, private_mode=False)
     tray.stop()
     controller.stop()
     return api.restart_requested, api.pending_share

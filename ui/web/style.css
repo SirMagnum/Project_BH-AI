@@ -79,6 +79,33 @@
   color-scheme: light;
 }
 
+/*
+  Set by overlay.py once it knows whether the real Windows Mica/Acrylic
+  backdrop (DWM blurring the actual desktop behind the window) applied
+  successfully. When it did, panels can go much more translucent --
+  the texture behind them is now real, not a flat CSS fallback -- and
+  the page itself needs to stop painting an opaque background so the
+  OS blur is actually visible through the gaps.
+*/
+html[data-native-glass="true"] {
+  --glass: rgba(18, 21, 30, 0.4);
+  --glass-strong: rgba(22, 26, 36, 0.56);
+}
+
+html[data-native-glass="true"][data-theme="light"] {
+  --glass: rgba(255, 255, 255, 0.46);
+  --glass-strong: rgba(255, 255, 255, 0.62);
+}
+
+html[data-native-glass="true"],
+html[data-native-glass="true"] body {
+  background: transparent !important;
+}
+
+html[data-native-glass="true"] .bg-wash {
+  opacity: 0.22;
+}
+
 * {
   box-sizing: border-box;
 }
