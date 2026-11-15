@@ -92,13 +92,13 @@
   (older Windows) further up, where there's nothing real to show.
 */
 html[data-native-glass="true"] {
-  --glass: rgba(0, 0, 0, 0.16);
-  --glass-strong: rgba(0, 0, 0, 0.3);
+  --glass: rgba(0, 0, 0, 0.11);
+  --glass-strong: rgba(0, 0, 0, 0.22);
 }
 
 html[data-native-glass="true"][data-theme="light"] {
-  --glass: rgba(255, 255, 255, 0.22);
-  --glass-strong: rgba(255, 255, 255, 0.4);
+  --glass: rgba(255, 255, 255, 0.16);
+  --glass-strong: rgba(255, 255, 255, 0.3);
 }
 
 html[data-native-glass="true"],
