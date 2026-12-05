@@ -4,14 +4,18 @@
 // cross-origin fetch() to avoid CORS entirely.
 "use strict";
 
-const { app, BrowserWindow, ipcMain, Tray, Menu, dialog } = require("electron");
+const { app, BrowserWindow, ipcMain, Tray, Menu, dialog, nativeTheme, shell } = require("electron");
 const path = require("path");
 const os = require("os");
 const { spawn, execFile } = require("child_process");
 
 const PORT = 57621;
 const REPO_ROOT = path.join(__dirname, "..");
-const ICON_PATH = path.join(__dirname, "assets", "tray-icon.ico");
+const TRAY_ICONS = {
+  idle: path.join(__dirname, "assets", "tray-idle.png"),
+  rec: path.join(__dirname, "assets", "tray-rec.png"),
+  paused: path.join(__dirname, "assets", "tray-paused.png"),
+};
 
 let pyProcess = null;
 let mainWindow = null;
@@ -123,7 +127,14 @@ function createWindow() {
 
   mainWindow.webContents.on("did-finish-load", () => {
     mainWindow.webContents.send("native-glass-status", nativeGlass);
+    mainWindow.webContents.send("window-maximized-status", mainWindow.isMaximized());
   });
+
+  // Covers every way the maximized state can change -- the titlebar
+  // button, double-clicking the drag region, Windows Snap, Win+Up/Down --
+  // so the button's icon never falls out of sync with the real state.
+  mainWindow.on("maximize", () => mainWindow.webContents.send("window-maximized-status", true));
+  mainWindow.on("unmaximize", () => mainWindow.webContents.send("window-maximized-status", false));
 
   mainWindow.on("close", (event) => {
     if (!isQuitting) {
@@ -170,7 +181,7 @@ function refreshTrayMenu() {
 }
 
 function createTray() {
-  tray = new Tray(ICON_PATH);
+  tray = new Tray(TRAY_ICONS.idle);
   tray.setToolTip("BH-AI");
   tray.setContextMenu(buildTrayMenu());
   tray.on("click", () => {
@@ -194,14 +205,40 @@ ipcMain.on("window:minimize", () => {
   if (mainWindow) mainWindow.minimize();
 });
 
+ipcMain.on("window:maximize", () => {
+  if (!mainWindow) return;
+  if (mainWindow.isMaximized()) mainWindow.unmaximize();
+  else mainWindow.maximize();
+});
+
 ipcMain.on("window:close", () => {
   if (mainWindow) mainWindow.hide();
+});
+
+// Renderer owns the real session-state logic (start/stop/pause/resume,
+// privacy pause) -- it just tells us which of the three tray icons to
+// show whenever that state actually changes (4.4).
+ipcMain.on("tray:state", (_event, state) => {
+  if (tray && TRAY_ICONS[state]) tray.setImage(TRAY_ICONS[state]);
+});
+
+// Renderer has no network/shell access at all (CSP + sandboxed preload) --
+// this is the one narrow, validated exception, for the Home panel's
+// "View on GitHub" link. Only ever opens this project's own repo, never an
+// arbitrary URL the renderer hands us.
+const ALLOWED_EXTERNAL_URL = "https://github.com/SirMagnum/Project_BH-AI";
+ipcMain.on("open-external", (_event, url) => {
+  if (url === ALLOWED_EXTERNAL_URL) shell.openExternal(url);
 });
 
 // ---------- app lifecycle ----------
 
 if (gotLock) {
   app.whenReady().then(async () => {
+    // Red noir is a dark-first identity -- native-drawn surfaces (the
+    // tray's own context menu) should follow that by default even though
+    // the in-app content has its own light/dark toggle.
+    nativeTheme.themeSource = "dark";
     startPythonServer();
     const ready = await waitForServerReady();
     if (!ready) {

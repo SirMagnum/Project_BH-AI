@@ -193,6 +193,9 @@ class Controller:
     def get_session_history(self) -> list[dict]:
         return session_history.load_history()
 
+    def delete_session_history(self, started_at: float) -> bool:
+        return session_history.delete_session(started_at)
+
     def has_api_key(self) -> bool:
         return gemini_client.has_api_key()
 

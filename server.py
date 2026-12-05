@@ -49,7 +49,15 @@ def _jpeg_bytes_to_data_url(data: bytes) -> str:
     return f"data:image/jpeg;base64,{base64.b64encode(data).decode('ascii')}"
 
 
-def _frame_to_data_url(frame: Frame, max_width: int = 420) -> str:
+def _frame_to_data_url(frame: Frame, max_width: int = 960) -> str:
+    # 420px/quality-70 was sized for the old preview box (capped at 260px
+    # tall). Live View's Preview pane now fills most of the page -- up to
+    # the panel's own 760px cap, often more once DPI scaling is factored
+    # in -- so that source was being upscaled well past its real
+    # resolution, which is what read as "bad quality" (soft/blocky, not a
+    # transport bug). 960px/85 covers that size with headroom to spare,
+    # while frame_id/since still means this only runs once per actual
+    # screen change, not on every poll.
     bgr = cv2.cvtColor(frame.image, cv2.COLOR_BGRA2BGR)
     h, w = bgr.shape[:2]
     if w > max_width:
@@ -57,7 +65,7 @@ def _frame_to_data_url(frame: Frame, max_width: int = 420) -> str:
         bgr = cv2.resize(
             bgr, (max_width, max(1, round(h * scale))), interpolation=cv2.INTER_AREA
         )
-    ok, buf = cv2.imencode(".jpg", bgr, [cv2.IMWRITE_JPEG_QUALITY, 72])
+    ok, buf = cv2.imencode(".jpg", bgr, [cv2.IMWRITE_JPEG_QUALITY, 85])
     if not ok:
         raise RuntimeError("Failed to encode preview frame.")
     return _jpeg_bytes_to_data_url(buf.tobytes())
@@ -105,11 +113,13 @@ def health():
 def get_status():
     controller = state.controller
     region = controller.region
+    entries = controller.get_context_entries()
     return jsonify({
         "is_running": controller.is_running,
         "is_paused_privacy": controller.is_paused_for_privacy,
         "is_paused_manual": controller.is_paused_manually,
         "region": _region_to_dict(region),
+        "last_reading_ts": entries[-1].timestamp if entries else None,
     })
 
 
@@ -160,6 +170,13 @@ def resume_session():
 @app.route("/api/get_session_history", methods=["POST"])
 def get_session_history():
     return jsonify({"sessions": state.controller.get_session_history()})
+
+
+@app.route("/api/delete_session_history", methods=["POST"])
+def delete_session_history():
+    started_at = _body().get("started_at")
+    removed = state.controller.delete_session_history(started_at)
+    return jsonify({"status": "ok" if removed else "not_found"})
 
 
 @app.route("/api/get_api_key_status", methods=["POST"])
@@ -214,14 +231,26 @@ def clear_context():
 @app.route("/api/get_preview", methods=["POST"])
 def get_preview():
     controller = state.controller
-    frame = controller.get_latest_frame()
-    if frame is not None:
-        return jsonify({"has_frame": True, "image": _frame_to_data_url(frame), "is_static": False})
+    since = _body().get("since")
 
-    frame = controller.get_region_preview_frame()
+    frame = controller.get_latest_frame()
+    is_static = False
+    if frame is None:
+        frame = controller.get_region_preview_frame()
+        is_static = True
     if frame is None:
         return jsonify({"has_frame": False, "image": None, "is_static": False})
-    return jsonify({"has_frame": True, "image": _frame_to_data_url(frame), "is_static": True})
+
+    if since is not None and frame.timestamp == since:
+        return jsonify({"has_frame": True, "unchanged": True, "frame_id": frame.timestamp})
+
+    return jsonify({
+        "has_frame": True,
+        "unchanged": False,
+        "frame_id": frame.timestamp,
+        "image": _frame_to_data_url(frame),
+        "is_static": is_static,
+    })
 
 
 @app.route("/api/get_context_entries", methods=["POST"])
@@ -258,12 +287,13 @@ def list_share_targets():
 
     windows = []
     for w in window_enum.list_windows():
-        thumb = window_enum.capture_window_thumbnail(w.hwnd, w.rect)
+        thumb = window_enum.capture_window_thumbnail(w.hwnd, w.rect, minimized=w.is_minimized)
         windows.append({
             "label": w.title,
             "rect": _region_to_dict(w.rect),
             "hwnd": w.hwnd,
             "thumbnail": _jpeg_bytes_to_data_url(thumb) if thumb else None,
+            "minimized": w.is_minimized,
         })
 
     return jsonify({"screens": screens, "windows": windows})

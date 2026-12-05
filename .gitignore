@@ -1,5 +1,7 @@
 # Local user data -- never shared (API keys, saved region, etc.)
 .env
+.env.local
+.env.*.local
 config.json
 blocklist.json
 history.json
@@ -7,6 +9,10 @@ api_keys.json
 
 # Internal project spec -- not for the public repo
 BH_AI_PROJECT_SPEC.md
+DESIGN.md
+
+# Personal documents -- not part of the app, never for the public repo
+Claude outputs/
 
 # Node / Electron
 node_modules/
@@ -22,6 +28,8 @@ __pycache__/
 # Packaging output (PyInstaller, installer builds -- added later)
 build/
 dist/
+out/
+release/
 *.spec
 
 # Editors / OS / local tooling

@@ -3,249 +3,326 @@
 <head>
 <meta charset="utf-8" />
 <title>BH-AI</title>
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none';" />
 <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <div class="bg-wash" aria-hidden="true">
-    <span class="orb orb-gold orb-a"></span>
-    <span class="orb orb-copper orb-b"></span>
-    <span class="orb orb-gold orb-c"></span>
-    <span class="orb orb-copper orb-d"></span>
-  </div>
+  <canvas class="bg-ripple" id="bgRipple" aria-hidden="true"></canvas>
   <div class="app">
     <header class="titlebar">
-      <div class="brand">
+      <div class="brand" id="brand">
         <svg class="brand-mark" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
           <path d="M2 6V3.5A1.5 1.5 0 0 1 3.5 2H6"/>
           <path d="M14 2h2.5A1.5 1.5 0 0 1 18 3.5V6"/>
-          <path d="M18 14v2.5a1.5 1.5 0 0 1-1.5 1.5H14"/>
+          <path class="corner-br" d="M18 14v2.5a1.5 1.5 0 0 1-1.5 1.5H14"/>
           <path d="M6 18H3.5A1.5 1.5 0 0 1 2 16.5V14"/>
         </svg>
-        <span class="status-dot idle" id="statusDot"></span>
         <span class="title">BH-AI</span>
-        <span class="status-label" id="statusLabel">Idle</span>
+        <span class="status-label idle" id="statusLabel" role="status" aria-live="polite">
+          <span class="status-dot idle" id="statusDot"></span>
+          <span class="status-text" id="statusText">IDLE</span>
+        </span>
       </div>
-      <div class="win-controls">
-        <button class="win-btn" id="minimizeBtn" title="Minimize">
-          <svg viewBox="0 0 20 20" fill="none"><line x1="5" y1="10" x2="15" y2="10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-        </button>
-        <button class="win-btn win-close" id="closeBtn" title="Close">
-          <svg viewBox="0 0 20 20" fill="none"><line x1="5.5" y1="5.5" x2="14.5" y2="14.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><line x1="14.5" y1="5.5" x2="5.5" y2="14.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
-        </button>
+
+      <div class="tab-pill" id="tabPill">
+        <span class="tab-slider" id="tabSlider" aria-hidden="true"></span>
+        <!-- .tab-item buttons are rendered by app.js from the TABS config,
+             so adding a tab later is a one-line config change, not a
+             markup change. -->
       </div>
-    </header>
 
-    <div class="shell">
-      <nav class="sidebar" id="sidebar">
-        <div class="sidebar-header">
-          <button class="collapse-btn" id="collapseBtn" title="Collapse sidebar">
-            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><line x1="3" y1="5.5" x2="17" y2="5.5"/><line x1="3" y1="10" x2="17" y2="10"/><line x1="3" y1="14.5" x2="17" y2="14.5"/></svg>
-          </button>
-          <span class="sidebar-brand">BH-AI</span>
-        </div>
-
-        <button class="nav-item active" data-panel="live">
-          <span class="nav-icon"><svg viewBox="0 0 20 20" fill="none"><path d="M1.5 10S4.5 4 10 4s8.5 6 8.5 6-3 6-8.5 6S1.5 10 1.5 10Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><circle cx="10" cy="10" r="2.3" stroke="currentColor" stroke-width="1.6"/></svg></span>
-          <span class="nav-label">Live View</span>
-        </button>
-        <button class="nav-item" data-panel="chat">
-          <span class="nav-icon"><svg viewBox="0 0 20 20" fill="none"><path d="M3 4.5h14a1 1 0 0 1 1 1V13a1 1 0 0 1-1 1H8l-3.8 3V14H3a1 1 0 0 1-1-1V5.5a1 1 0 0 1 1-1Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg></span>
-          <span class="nav-label">Chat</span>
-        </button>
-        <button class="nav-item" data-panel="history">
-          <span class="nav-icon"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="10" r="7.5"/><path d="M10 5.5V10l3 2"/></svg></span>
-          <span class="nav-label">History</span>
-        </button>
-        <button class="nav-item" data-panel="settings">
-          <span class="nav-icon"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><line x1="3" y1="6" x2="17" y2="6"/><circle cx="12" cy="6" r="1.8" fill="currentColor" stroke="none"/><line x1="3" y1="14" x2="17" y2="14"/><circle cx="8" cy="14" r="1.8" fill="currentColor" stroke="none"/></svg></span>
-          <span class="nav-label">Settings</span>
-        </button>
-        <button class="nav-item" data-panel="about">
-          <span class="nav-icon"><svg viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="7.5" stroke="currentColor" stroke-width="1.6"/><line x1="10" y1="9" x2="10" y2="14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="10" cy="6.3" r="1" fill="currentColor"/></svg></span>
-          <span class="nav-label">About</span>
-        </button>
-
-        <div class="sidebar-spacer"></div>
-
-        <button id="pauseBtn" class="pause-btn" disabled>
+      <div class="titlebar-right">
+        <button id="pauseBtn" class="icon-btn session-icon-btn" disabled title="Pause (Ctrl+P)" aria-label="Pause">
           <span class="nav-icon pause-icon-pause"><svg viewBox="0 0 20 20" fill="none"><rect x="5" y="4.5" width="3.2" height="11" rx="1" fill="currentColor"/><rect x="11.8" y="4.5" width="3.2" height="11" rx="1" fill="currentColor"/></svg></span>
           <span class="nav-icon pause-icon-resume hidden"><svg viewBox="0 0 20 20" fill="none"><path d="M6 4.5v11l9-5.5-9-5.5Z" fill="currentColor"/></svg></span>
-          <span class="nav-label">Pause</span>
+          <span class="nav-label hidden">Pause</span>
         </button>
 
-        <button id="toggleBtn" class="toggle-btn start" role="switch" aria-checked="false">
+        <button id="toggleBtn" class="start" role="switch" aria-checked="false" aria-label="Start session" title="Start Session">
           <span class="rocker-thumb"></span>
           <span class="nav-icon toggle-icon-start hidden"><svg viewBox="0 0 20 20" fill="none"><path d="M6 4.5v11l9-5.5-9-5.5Z" fill="currentColor"/></svg></span>
           <span class="nav-icon toggle-icon-stop hidden"><svg viewBox="0 0 20 20" fill="none"><rect x="5.5" y="5.5" width="9" height="9" rx="1.5" fill="currentColor"/></svg></span>
-          <span class="nav-label">Start Session</span>
+          <span class="nav-label hidden">Start Session</span>
         </button>
-      </nav>
+
+        <span class="titlebar-divider" aria-hidden="true"></span>
+
+        <div class="win-controls">
+          <button class="win-btn" id="minimizeBtn" title="Minimize" aria-label="Minimize">
+            <svg viewBox="0 0 20 20" fill="none"><line x1="5" y1="10" x2="15" y2="10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          </button>
+          <button class="win-btn" id="maximizeBtn" title="Maximize" aria-label="Maximize">
+            <svg class="maximize-icon-max" viewBox="0 0 20 20" fill="none"><rect x="5" y="5" width="10" height="10" rx="1" stroke="currentColor" stroke-width="1.5"/></svg>
+            <svg class="maximize-icon-restore hidden" viewBox="0 0 20 20" fill="none"><rect x="7.5" y="4.5" width="8" height="8" rx="1" stroke="currentColor" stroke-width="1.4"/><path d="M4.5 8v7a1 1 0 0 0 1 1h7" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+          </button>
+          <button class="win-btn win-close" id="closeBtn" title="Close" aria-label="Close">
+            <svg viewBox="0 0 20 20" fill="none"><line x1="5.5" y1="5.5" x2="14.5" y2="14.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><line x1="14.5" y1="5.5" x2="5.5" y2="14.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+          </button>
+        </div>
+      </div>
+    </header>
 
       <main class="content">
+        <!-- Home panel (landing page) -->
+        <section class="panel active" id="panel-home">
+          <div class="home-hero">
+            <svg class="home-mark" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round">
+              <path d="M2 6V3.5A1.5 1.5 0 0 1 3.5 2H6"/>
+              <path d="M14 2h2.5A1.5 1.5 0 0 1 18 3.5V6"/>
+              <path d="M18 14v2.5a1.5 1.5 0 0 1-1.5 1.5H14"/>
+              <path d="M6 18H3.5A1.5 1.5 0 0 1 2 16.5V14"/>
+            </svg>
+            <h1 class="home-title">BH-AI</h1>
+            <p class="home-tagline">
+              Watches a region of your screen, reads it locally with on-device OCR,
+              and answers questions about it with Gemini &mdash; only when you ask.
+            </p>
+            <div class="home-actions">
+              <button id="homeGetStartedBtn" class="primary-btn">
+                Get Started <span class="arrow">&rarr;</span>
+              </button>
+              <button id="homeSignInBtn" class="secondary-btn" disabled title="Coming soon">
+                Sign In <span class="badge-soon">SOON</span>
+              </button>
+              <button id="homeGithubBtn" class="secondary-btn">
+                <svg viewBox="0 0 16 16" fill="currentColor"><path fill-rule="evenodd" clip-rule="evenodd" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
+                View on GitHub
+              </button>
+            </div>
+          </div>
+        </section>
         <!-- Chat panel -->
         <section class="panel" id="panel-chat">
-          <div class="chat-log" id="chatLog">
-            <div class="chat-empty">Ask something about what's on your screen once a session is running.</div>
+          <div class="chat-log" id="chatLog" aria-live="polite">
+            <div class="chat-empty">Nothing asked yet. Start a session, work as usual, then ask.</div>
           </div>
           <div class="query-row">
             <div class="input-wrap cmdline">
               <span class="prompt-glyph">&gt;</span>
               <input id="queryInput" type="text" placeholder="ASK ABOUT WHAT'S ON SCREEN" autocomplete="off" />
-              <span class="fake-cursor"></span>
             </div>
-            <button id="askBtn" class="ask-btn" title="Ask">
-              <svg viewBox="0 0 20 20" fill="none"><path d="M3 10 16 4l-4.5 13-2.3-5.8L3 10Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+            <button id="askBtn" class="ask-btn" title="Ask (Ctrl+Enter)" aria-label="Ask">
+              <span class="ask-btn-strip" aria-hidden="true"></span>
+              <svg class="ask-icon-send" viewBox="0 0 20 20" fill="none"><path d="M3 10 16 4l-4.5 13-2.3-5.8L3 10Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+              <svg class="ask-icon-stop hidden" viewBox="0 0 20 20"><rect x="5.5" y="5.5" width="9" height="9" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
+              <span class="ask-btn-label" id="askBtnLabel">Send</span>
             </button>
           </div>
         </section>
 
         <!-- Live View panel -->
-        <section class="panel active" id="panel-live">
+        <section class="panel" id="panel-live">
           <div class="panel-header">
             <h2>Live View</h2>
-            <button id="shareBtn" class="secondary-btn">
+            <button id="shareBtn" class="primary-btn panel-header-action">
               <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="4" width="16" height="10.5" rx="1.5"/><line x1="7" y1="17.5" x2="13" y2="17.5" stroke-linecap="round"/><line x1="10" y1="14.5" x2="10" y2="17.5" stroke-linecap="round"/></svg>
               Share Screen
             </button>
           </div>
-          <div class="region-info" id="regionInfo">No region selected.</div>
 
-          <div class="preview-box" id="previewBox">
-            <div class="preview-placeholder" id="previewPlaceholder">
-              Start a session to see what's being watched.
+          <div class="segmented-tabs" id="liveViewSwitch">
+            <button class="segmented-tab active" data-live-view="preview">Preview</button>
+            <button class="segmented-tab" data-live-view="info">Info</button>
+          </div>
+
+          <div class="live-view-pane active" id="liveViewPreview">
+            <div class="region-info" id="regionInfo">NOTHING SHARED &mdash; choose a screen, window or region.</div>
+
+            <div class="preview-box" id="previewBox">
+              <div class="preview-placeholder" id="previewPlaceholder">
+                NO SIGNAL &mdash; START A SESSION
+              </div>
+              <img id="previewImg" class="preview-img hidden" alt="Live screen preview" />
+              <div class="paused-badge" id="pausedBadge">&Verbar; PAUSED</div>
+              <div class="rec-tag" aria-hidden="true">
+                <span class="rec-dot"></span>REC<span class="rec-timecode" id="recTimecode">00:00:00</span>
+              </div>
+              <div class="scan-line"></div>
+              <div class="corner tl"></div>
+              <div class="corner tr"></div>
+              <div class="corner bl"></div>
+              <div class="corner br"></div>
             </div>
-            <img id="previewImg" class="preview-img hidden" alt="Live screen preview" />
-            <div class="paused-badge" id="pausedBadge">Paused</div>
-            <div class="scan-line"></div>
-            <div class="corner tl"></div>
-            <div class="corner tr"></div>
-            <div class="corner bl"></div>
-            <div class="corner br"></div>
           </div>
 
-          <div class="subheading-row">
-            <h3 class="subheading">Current Reading</h3>
-            <button id="copyReadingBtn" class="icon-btn" title="Copy">
-              <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="7" width="10" height="10" rx="1.5"/><path d="M4 13V4.5A1.5 1.5 0 0 1 5.5 3H13"/></svg>
-            </button>
-          </div>
-          <div class="current-reading" id="currentReading">Nothing read yet.</div>
+          <div class="live-view-pane" id="liveViewInfo">
+            <div class="subheading-row">
+              <h3 class="subheading">Current Reading</h3>
+              <button id="copyReadingBtn" class="icon-btn" title="Copy" aria-label="Copy current reading">
+                <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="7" width="10" height="10" rx="1.5"/><path d="M4 13V4.5A1.5 1.5 0 0 1 5.5 3H13"/></svg>
+              </button>
+            </div>
+            <div class="current-reading" id="currentReading">No text read yet. Change something in the shared area.</div>
 
-          <h3 class="subheading">History</h3>
-          <div class="reading-history" id="readingHistory">
-            <div class="chat-empty">No OCR history yet.</div>
+            <h3 class="subheading">History</h3>
+            <div class="reading-history" id="readingHistory">
+              <div class="chat-empty">Readings will appear here as the screen changes.</div>
+            </div>
           </div>
         </section>
 
         <!-- History panel -->
         <section class="panel" id="panel-history">
-          <h2>Session History</h2>
-          <div class="history-list" id="historyList">
-            <div class="chat-empty">No past sessions with chat activity yet.</div>
+          <div class="history-layout">
+            <div class="history-sidebar">
+              <h2>Session History</h2>
+              <div class="history-list" id="historyList">
+                <div class="chat-empty">No saved sessions. Only sessions where you asked something are kept.</div>
+              </div>
+            </div>
+            <div class="history-detail" id="historyDetail">
+              <div class="chat-empty" id="historyDetailEmpty">Select a session to view it.</div>
+              <div class="history-detail-body hidden" id="historyDetailBody"></div>
+            </div>
           </div>
         </section>
 
         <!-- Settings panel -->
         <section class="panel" id="panel-settings">
-          <h2>Settings</h2>
+          <div class="settings-layout">
+            <div class="settings-sidebar">
+              <h2>Settings</h2>
+              <div class="settings-nav" id="settingsNav">
+                <button class="settings-nav-item nav-item-btn active" data-settings-section="appearance">Appearance</button>
+                <button class="settings-nav-item nav-item-btn" data-settings-section="apikey">API Key</button>
+                <button class="settings-nav-item nav-item-btn" data-settings-section="capture">Capture</button>
+                <button class="settings-nav-item nav-item-btn" data-settings-section="privacy">Privacy</button>
+                <button class="settings-nav-item nav-item-btn" data-settings-section="diagnostics">Diagnostics</button>
+              </div>
+            </div>
+            <div class="settings-detail">
 
-          <div class="setting-row">
-            <label for="darkModeToggle">Dark mode</label>
-            <button id="darkModeToggle" class="rocker-mini" role="switch" aria-checked="false">
-              <span class="rocker-mini-thumb"></span>
-            </button>
-          </div>
-
-          <h3 class="subheading">Gemini API Key</h3>
-          <div class="api-key-status" id="apiKeyStatus">Checking...</div>
-          <div class="password-row">
-            <input id="apiKeyInput" class="full-input" type="password" placeholder="Paste your Gemini API key..." autocomplete="off" />
-            <button class="eye-btn" id="apiKeyToggleBtn" title="Show key">
-              <svg viewBox="0 0 20 20" fill="none"><path d="M1.5 10S4.5 4 10 4s8.5 6 8.5 6-3 6-8.5 6S1.5 10 1.5 10Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><circle cx="10" cy="10" r="2.3" stroke="currentColor" stroke-width="1.6"/></svg>
-            </button>
-          </div>
-          <button id="saveApiKeyBtn" class="secondary-btn">Save Key</button>
-          <span class="settings-saved" id="apiKeySaved">Saved</span>
-          <p class="field-label">Get a free key at aistudio.google.com &mdash; your key stays on this machine and is only sent to Google.</p>
-
-          <h3 class="subheading">Current Key</h3>
-          <div class="password-row">
-            <input id="currentKeyInput" class="full-input" type="password" readonly placeholder="No key saved yet" />
-            <button class="eye-btn" id="currentKeyToggleBtn" title="Show key">
-              <svg viewBox="0 0 20 20" fill="none"><path d="M1.5 10S4.5 4 10 4s8.5 6 8.5 6-3 6-8.5 6S1.5 10 1.5 10Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><circle cx="10" cy="10" r="2.3" stroke="currentColor" stroke-width="1.6"/></svg>
-            </button>
-          </div>
-
-          <h3 class="subheading">Saved Keys</h3>
-          <div class="saved-keys-list" id="savedKeysList">
-            <div class="chat-empty">No saved keys yet.</div>
-          </div>
-
-          <div class="setting-row slider-row">
-            <label for="intervalInput">Capture interval (seconds)</label>
-            <div class="slider-wrap">
-              <input id="intervalInput" type="range" min="1" max="30" step="0.5" value="4" list="intervalTicks" />
-              <datalist id="intervalTicks">
-                <option value="1"></option>
-                <option value="5"></option>
-                <option value="10"></option>
-                <option value="15"></option>
-                <option value="20"></option>
-                <option value="25"></option>
-                <option value="30"></option>
-              </datalist>
-              <span class="slider-value mono" id="intervalValue">4.0s</span>
+          <div class="settings-group active" id="settingsSection-appearance">
+            <h3 class="subheading">Appearance</h3>
+            <div class="setting-row">
+              <label for="darkModeToggle">Dark mode</label>
+              <button id="darkModeToggle" class="rocker-mini" role="switch" aria-checked="false">
+                <span class="rocker-mini-thumb"></span>
+              </button>
+            </div>
+            <div class="setting-row">
+              <label for="reduceMotionToggle">Reduce motion</label>
+              <button id="reduceMotionToggle" class="rocker-mini" role="switch" aria-checked="false">
+                <span class="rocker-mini-thumb"></span>
+              </button>
             </div>
           </div>
 
-          <div class="setting-row slider-row">
-            <label for="thresholdInput">Change-detection sensitivity</label>
-            <div class="slider-wrap">
-              <input id="thresholdInput" type="range" min="0.5" max="50" step="0.5" value="5" list="thresholdTicks" />
-              <datalist id="thresholdTicks">
-                <option value="0.5"></option>
-                <option value="10"></option>
-                <option value="20"></option>
-                <option value="30"></option>
-                <option value="40"></option>
-                <option value="50"></option>
-              </datalist>
-              <span class="slider-value mono" id="thresholdValue">5.0</span>
+          <div class="settings-group" id="settingsSection-apikey">
+            <h3 class="subheading">Gemini API Key</h3>
+            <div class="api-key-status" id="apiKeyStatus">Checking...</div>
+            <div class="password-row">
+              <input id="apiKeyInput" class="full-input" type="password" placeholder="Paste your Gemini API key..." autocomplete="off" />
+              <button class="icon-btn eye-btn" id="apiKeyToggleBtn" title="Show key" aria-label="Show key">
+                <svg viewBox="0 0 20 20" fill="none"><path d="M1.5 10S4.5 4 10 4s8.5 6 8.5 6-3 6-8.5 6S1.5 10 1.5 10Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><circle cx="10" cy="10" r="2.3" stroke="currentColor" stroke-width="1.6"/></svg>
+              </button>
+            </div>
+            <button id="saveApiKeyBtn" class="primary-btn">Save Key</button>
+            <span class="settings-saved" id="apiKeySaved">Saved</span>
+            <p class="field-label">Get a free key at aistudio.google.com &mdash; your key stays on this machine and is only sent to Google.</p>
+
+            <h3 class="subheading">Current Key</h3>
+            <div class="password-row">
+              <input id="currentKeyInput" class="full-input" type="password" readonly placeholder="No key saved yet" />
+              <button class="icon-btn eye-btn" id="currentKeyToggleBtn" title="Show key" aria-label="Show key">
+                <svg viewBox="0 0 20 20" fill="none"><path d="M1.5 10S4.5 4 10 4s8.5 6 8.5 6-3 6-8.5 6S1.5 10 1.5 10Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><circle cx="10" cy="10" r="2.3" stroke="currentColor" stroke-width="1.6"/></svg>
+              </button>
+            </div>
+
+            <h3 class="subheading">Saved Keys</h3>
+            <div class="saved-keys-list" id="savedKeysList">
+              <div class="chat-empty">No saved keys yet.</div>
             </div>
           </div>
 
-          <button id="applySettingsBtn" class="secondary-btn">Apply</button>
-          <span class="settings-saved" id="settingsSaved">Saved</span>
+          <div class="settings-group" id="settingsSection-capture">
+            <h3 class="subheading">Capture</h3>
+            <div class="setting-row slider-row">
+              <label for="intervalInput">Capture interval (seconds)</label>
+              <div class="slider-wrap">
+                <input id="intervalInput" type="range" min="1" max="30" step="2.5" value="4" list="intervalTicks" />
+                <datalist id="intervalTicks">
+                  <option value="1"></option>
+                  <option value="5"></option>
+                  <option value="10"></option>
+                  <option value="15"></option>
+                  <option value="20"></option>
+                  <option value="25"></option>
+                  <option value="30"></option>
+                </datalist>
+                <span class="slider-value-wrap">
+                  <input class="slider-value mono" id="intervalValue" type="text" inputmode="decimal" value="4.0" aria-label="Capture interval, seconds" />
+                  <span class="slider-value-unit">s</span>
+                </span>
+              </div>
+            </div>
 
-          <h3 class="subheading">Region</h3>
-          <button id="shareBtn2" class="secondary-btn">
-            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="4" width="16" height="10.5" rx="1.5"/><line x1="7" y1="17.5" x2="13" y2="17.5" stroke-linecap="round"/><line x1="10" y1="14.5" x2="10" y2="17.5" stroke-linecap="round"/></svg>
-            Share Screen
-          </button>
+            <div class="setting-row slider-row">
+              <label for="thresholdInput">Change-detection sensitivity</label>
+              <div class="slider-wrap">
+                <input id="thresholdInput" type="range" min="0.5" max="50" step="2.5" value="5" list="thresholdTicks" />
+                <datalist id="thresholdTicks">
+                  <option value="0.5"></option>
+                  <option value="10"></option>
+                  <option value="20"></option>
+                  <option value="30"></option>
+                  <option value="40"></option>
+                  <option value="50"></option>
+                </datalist>
+                <input class="slider-value mono" id="thresholdValue" type="text" inputmode="decimal" value="5.0" aria-label="Change-detection sensitivity" />
+              </div>
+            </div>
 
-          <h3 class="subheading">Context</h3>
-          <button id="clearBtn" class="secondary-btn danger">
-            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h12"/><path d="M8 6V4.5a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1V6"/><path d="M5.5 6 6 16a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1l.5-10"/></svg>
-            Clear Context
-          </button>
+            <button id="applySettingsBtn" class="primary-btn">Apply</button>
+            <span class="settings-saved" id="settingsSaved">Saved</span>
 
-          <h3 class="subheading">Privacy</h3>
-          <label for="blocklistInput" class="field-label">
-            Pause OCR whenever the focused window's title contains any of these (comma-separated)
-          </label>
-          <input id="blocklistInput" class="full-input" type="text" placeholder="password, bank, keepass" />
-          <button id="saveBlocklistBtn" class="secondary-btn">Save Blocklist</button>
-          <span class="settings-saved" id="blocklistSaved">Saved</span>
+            <h3 class="subheading">Region</h3>
+            <button id="shareBtn2" class="secondary-btn">
+              <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="4" width="16" height="10.5" rx="1.5"/><line x1="7" y1="17.5" x2="13" y2="17.5" stroke-linecap="round"/><line x1="10" y1="14.5" x2="10" y2="17.5" stroke-linecap="round"/></svg>
+              Share Screen
+            </button>
 
-          <h3 class="subheading">Diagnostics</h3>
-          <div class="diagnostics-row" id="diagnosticsRow">CPU: &mdash; &middot; Memory: &mdash;</div>
+            <h3 class="subheading">Context</h3>
+            <button id="clearBtn" class="secondary-btn danger">
+              <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h12"/><path d="M8 6V4.5a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1V6"/><path d="M5.5 6 6 16a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1l.5-10"/></svg>
+              Clear Context
+            </button>
+          </div>
+
+          <div class="settings-group" id="settingsSection-privacy">
+            <h3 class="subheading">Privacy</h3>
+            <label for="blocklistInput" class="field-label">
+              Pause reading when the focused window's title contains any of these words. Separate with commas.
+            </label>
+            <input id="blocklistInput" class="full-input" type="text" placeholder="password, bank, keepass" />
+            <button id="saveBlocklistBtn" class="primary-btn">Save Blocklist</button>
+            <span class="settings-saved" id="blocklistSaved">Saved</span>
+          </div>
+
+          <div class="settings-group" id="settingsSection-diagnostics">
+            <h3 class="subheading">Diagnostics</h3>
+            <div class="diagnostics-meters" id="diagnosticsRow">
+              <div class="diagnostics-meter" id="cpuMeter">
+                <span class="diagnostics-meter-label">CPU</span>
+                <span class="diagnostics-meter-blocks" id="cpuMeterBlocks"></span>
+                <span class="diagnostics-meter-value" id="cpuMeterValue">&mdash;</span>
+              </div>
+              <div class="diagnostics-meter" id="memMeter">
+                <span class="diagnostics-meter-label">MEM</span>
+                <span class="diagnostics-meter-blocks" id="memMeterBlocks"></span>
+                <span class="diagnostics-meter-value" id="memMeterValue">&mdash;</span>
+              </div>
+            </div>
+          </div>
+
+            </div>
+          </div>
         </section>
 
         <!-- About panel -->
         <section class="panel" id="panel-about">
-          <h2>BH-AI</h2>
+          <div class="about-wordmark" aria-hidden="true">BH-AI</div>
+          <span class="about-fullname">Behavioural Heuristics Artificial Intelligence</span>
           <p>
             Watches a region of your screen, extracts text locally via OCR,
             and answers questions about it using Gemini. Only distilled text
@@ -254,55 +331,88 @@
             written to disk.
           </p>
 
-          <div class="about-grid">
-            <div class="about-chip">
-              <span class="about-chip-dot"></span>
-              <div>
+          <h3 class="subheading">Capabilities</h3>
+          <div class="about-feature-list">
+            <div class="about-feature">
+              <span class="about-feature-tag">[OCR]</span>
+              <div class="about-feature-text">
                 <strong>Local OCR</strong>
                 <span>Tesseract reads the screen on-device; raw frames never touch disk.</span>
               </div>
             </div>
-            <div class="about-chip">
-              <span class="about-chip-dot"></span>
-              <div>
+            <div class="about-feature">
+              <span class="about-feature-tag">[ASK]</span>
+              <div class="about-feature-text">
                 <strong>Ask, don't stream</strong>
                 <span>Gemini only sees text, and only for the question you actually send.</span>
               </div>
             </div>
-            <div class="about-chip">
-              <span class="about-chip-dot"></span>
-              <div>
+            <div class="about-feature">
+              <span class="about-feature-tag">[WIN]</span>
+              <div class="about-feature-text">
                 <strong>Window-anchored capture</strong>
                 <span>Sharing a window follows it, immune to other windows overlapping it.</span>
               </div>
             </div>
-            <div class="about-chip">
-              <span class="about-chip-dot"></span>
-              <div>
+            <div class="about-feature">
+              <span class="about-feature-tag">[PRV]</span>
+              <div class="about-feature-text">
                 <strong>Privacy blocklist</strong>
                 <span>Reading pauses automatically near password managers, banking, etc.</span>
               </div>
             </div>
           </div>
+
+          <h3 class="subheading">Keyboard Shortcuts</h3>
+          <div class="about-shortcuts-list">
+            <div class="about-shortcut-row">
+              <span class="about-shortcut-desc">Switch panels</span>
+              <span class="about-shortcut-keys"><kbd class="kbd">Ctrl</kbd>+<kbd class="kbd">1&ndash;6</kbd></span>
+            </div>
+            <div class="about-shortcut-row">
+              <span class="about-shortcut-desc">Ask</span>
+              <span class="about-shortcut-keys"><kbd class="kbd">Ctrl</kbd>+<kbd class="kbd">Enter</kbd></span>
+            </div>
+            <div class="about-shortcut-row">
+              <span class="about-shortcut-desc">Pause/resume</span>
+              <span class="about-shortcut-keys"><kbd class="kbd">Ctrl</kbd>+<kbd class="kbd">P</kbd></span>
+            </div>
+            <div class="about-shortcut-row">
+              <span class="about-shortcut-desc">Focus query</span>
+              <span class="about-shortcut-keys"><kbd class="kbd">Ctrl</kbd>+<kbd class="kbd">K</kbd> or <kbd class="kbd">/</kbd></span>
+            </div>
+            <div class="about-shortcut-row">
+              <span class="about-shortcut-desc">Close / skip</span>
+              <span class="about-shortcut-keys"><kbd class="kbd">Esc</kbd></span>
+            </div>
+          </div>
         </section>
       </main>
-    </div>
   </div>
 
   <div class="modal-backdrop" id="welcomeModal">
     <div class="modal">
-      <h3>Welcome to BH-AI</h3>
+      <div class="modal-header">
+        <h3>Welcome to BH-AI</h3>
+        <div class="modal-header-right">
+          <span class="step-badge">01 / 01</span>
+          <button class="win-btn win-close" id="welcomeModalCloseBtn" title="Close">
+            <svg viewBox="0 0 20 20" fill="none"><line x1="5.5" y1="5.5" x2="14.5" y2="14.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><line x1="14.5" y1="5.5" x2="5.5" y2="14.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+          </button>
+        </div>
+      </div>
       <p>To ask questions about your screen, you'll need a free Gemini API key.</p>
       <div class="password-row">
         <input id="welcomeApiKeyInput" class="full-input" type="password" placeholder="Paste your Gemini API key..." autocomplete="off" />
-        <button class="eye-btn" id="welcomeApiKeyToggleBtn" title="Show key">
+        <button class="icon-btn eye-btn" id="welcomeApiKeyToggleBtn" title="Show key" aria-label="Show key">
           <svg viewBox="0 0 20 20" fill="none"><path d="M1.5 10S4.5 4 10 4s8.5 6 8.5 6-3 6-8.5 6S1.5 10 1.5 10Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><circle cx="10" cy="10" r="2.3" stroke="currentColor" stroke-width="1.6"/></svg>
         </button>
       </div>
       <p class="field-label">Get one free at aistudio.google.com. You can also add or change this later in Settings.</p>
+      <p class="field-label">Your key stays on this machine and is only sent to Google.</p>
       <div class="modal-actions">
         <button id="welcomeSkipBtn" class="secondary-btn">Skip for now</button>
-        <button id="welcomeSaveBtn" class="secondary-btn">Save Key</button>
+        <button id="welcomeSaveBtn" class="primary-btn">Save Key</button>
       </div>
     </div>
   </div>
@@ -316,9 +426,9 @@
         </button>
       </div>
 
-      <div class="share-tabs">
-        <button class="share-tab active" data-tab="screens">Screens</button>
-        <button class="share-tab" data-tab="windows">Windows</button>
+      <div class="segmented-tabs">
+        <button class="segmented-tab active" data-tab="screens">Screens</button>
+        <button class="segmented-tab" data-tab="windows">Windows</button>
       </div>
 
       <div class="share-grid" id="shareGrid">
@@ -329,7 +439,7 @@
         <span class="share-selected-label" id="shareSelectedLabel"></span>
         <div class="share-actions-buttons">
           <button id="shareRegionBtn" class="secondary-btn">Select Region Within...</button>
-          <button id="shareFullBtn" class="secondary-btn">Share This</button>
+          <button id="shareFullBtn" class="primary-btn">Share This</button>
         </div>
       </div>
     </div>
@@ -337,15 +447,21 @@
 
   <div class="modal-backdrop" id="confirmModal">
     <div class="modal">
-      <h3>Stop session?</h3>
-      <p>This stops watching your screen. Any chat from this session is saved to History.</p>
+      <div class="modal-header">
+        <h3 id="confirmModalTitle">Stop session?</h3>
+        <button class="win-btn win-close" id="confirmModalCloseBtn" title="Close">
+          <svg viewBox="0 0 20 20" fill="none"><line x1="5.5" y1="5.5" x2="14.5" y2="14.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><line x1="14.5" y1="5.5" x2="5.5" y2="14.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+      <p id="confirmModalBody">This stops watching your screen. Any chat from this session is saved to History.</p>
       <div class="modal-actions">
         <button id="confirmCancelBtn" class="secondary-btn">Cancel</button>
-        <button id="confirmStopBtn" class="secondary-btn danger">Stop Session</button>
+        <button id="confirmActionBtn" class="secondary-btn danger">Stop Session</button>
       </div>
     </div>
   </div>
 
+  <script src="bg-ripple.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

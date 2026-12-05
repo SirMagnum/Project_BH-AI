@@ -66,6 +66,25 @@ _dwmapi.DwmGetWindowAttribute.argtypes = [
 ]
 _dwmapi.DwmGetWindowAttribute.restype = ctypes.c_long
 
+
+class _POINT(ctypes.Structure):
+    _fields_ = [("x", ctypes.c_long), ("y", ctypes.c_long)]
+
+
+class _WINDOWPLACEMENT(ctypes.Structure):
+    _fields_ = [
+        ("length", wintypes.UINT),
+        ("flags", wintypes.UINT),
+        ("showCmd", wintypes.UINT),
+        ("ptMinPosition", _POINT),
+        ("ptMaxPosition", _POINT),
+        ("rcNormalPosition", wintypes.RECT),
+    ]
+
+
+_user32.GetWindowPlacement.argtypes = [ctypes.c_void_p, ctypes.POINTER(_WINDOWPLACEMENT)]
+_user32.GetWindowPlacement.restype = wintypes.BOOL
+
 _PW_RENDERFULLCONTENT = 0x00000002
 _GW_OWNER = 4
 _GWL_EXSTYLE = -20
@@ -104,19 +123,46 @@ def _get_visible_rect(hwnd) -> wintypes.RECT | None:
     return None
 
 
+def _get_restored_rect(hwnd) -> wintypes.RECT | None:
+    """While a window is minimized, GetWindowRect/DWMWA_EXTENDED_FRAME_BOUNDS
+    both report the degenerate taskbar-thumbnail geometry (tiny, off-screen),
+    not its real size -- unusable as a capture target. GetWindowPlacement's
+    rcNormalPosition is the one place Windows keeps the window's restored
+    (non-minimized) bounds while it's minimized. Documented as work-area-
+    relative, but that only matters for a window whose normal position is on
+    a non-primary monitor; close enough for picking a sensible capture size
+    on the common single/primary-monitor case."""
+    placement = _WINDOWPLACEMENT()
+    placement.length = ctypes.sizeof(_WINDOWPLACEMENT)
+    if not _user32.GetWindowPlacement(hwnd, ctypes.byref(placement)):
+        return None
+    rect = placement.rcNormalPosition
+    if rect.right - rect.left <= 0 or rect.bottom - rect.top <= 0:
+        return None
+    return rect
+
+
 @dataclass
 class WindowTarget:
     hwnd: int
     title: str
     rect: Region
+    is_minimized: bool = False
 
 
 def list_windows() -> list[WindowTarget]:
     results: list[WindowTarget] = []
 
     def callback(hwnd, _lparam):
-        if not _user32.IsWindowVisible(hwnd) or _user32.IsIconic(hwnd):
+        # Minimized is deliberately NOT excluded here -- a minimized window
+        # is still a real, open window the user would expect to find in a
+        # share-window picker (just without a live preview). IsWindowVisible
+        # stays true for a minimized window; what we actually need to keep
+        # out is windows Windows itself hides (cloaked, below) and windows
+        # that were never real top-level app windows to begin with.
+        if not _user32.IsWindowVisible(hwnd):
             return True
+        is_minimized = bool(_user32.IsIconic(hwnd))
 
         # Real top-level app windows have no owner. Tool windows (palettes,
         # tooltips, many background helper windows) are excluded unless the
@@ -138,20 +184,32 @@ def list_windows() -> list[WindowTarget]:
         if not title.strip() or title.strip().lower() in _TITLE_BLOCKLIST:
             return True
 
-        rect = _get_visible_rect(hwnd)
-        if rect is None:
-            rect = wintypes.RECT()
-            if not _user32.GetWindowRect(hwnd, ctypes.byref(rect)):
+        if is_minimized:
+            # GetWindowRect/DWMWA_EXTENDED_FRAME_BOUNDS both report the
+            # degenerate taskbar-thumbnail geometry while minimized -- use
+            # the restored bounds instead, and skip the tiny-window size
+            # filter below (it's sized for that degenerate geometry, not
+            # a real window).
+            rect = _get_restored_rect(hwnd)
+            if rect is None:
                 return True
-        w, h = rect.right - rect.left, rect.bottom - rect.top
-        if w < 60 or h < 60:
-            return True
+            w, h = rect.right - rect.left, rect.bottom - rect.top
+        else:
+            rect = _get_visible_rect(hwnd)
+            if rect is None:
+                rect = wintypes.RECT()
+                if not _user32.GetWindowRect(hwnd, ctypes.byref(rect)):
+                    return True
+            w, h = rect.right - rect.left, rect.bottom - rect.top
+            if w < 60 or h < 60:
+                return True
 
         results.append(
             WindowTarget(
                 hwnd=int(hwnd),
                 title=title,
                 rect=Region(x=rect.left, y=rect.top, w=w, h=h),
+                is_minimized=is_minimized,
             )
         )
         return True
@@ -186,10 +244,18 @@ def capture_screen_thumbnail(region: Region, max_width: int = 360) -> bytes | No
     return _encode_jpeg(bgr, max_width)
 
 
-def capture_window_thumbnail(hwnd: int, rect: Region, max_width: int = 360) -> bytes | None:
+def capture_window_thumbnail(
+    hwnd: int, rect: Region, max_width: int = 360, minimized: bool = False
+) -> bytes | None:
     """Thumbnail via PrintWindow (works even if occluded); falls back to a
     plain screen-region grab (subject to occlusion) if that comes back blank.
+    Skipped entirely for a minimized window: PrintWindow has nothing to
+    render, and `rect` is its restored (not current) bounds, so a screen-crop
+    fallback there would just show whatever unrelated content is currently
+    at that screen position -- worse than no thumbnail at all.
     """
+    if minimized:
+        return None
     bgr = _print_window_bgr(hwnd, 0, 0, rect.w, rect.h)
     if bgr is None or _looks_blank(bgr):
         bgr = _screen_crop_bgr(rect)

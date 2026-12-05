@@ -34,3 +34,13 @@ def append_session(messages: list[dict], path: Path = DEFAULT_HISTORY_PATH) -> N
         }
     )
     save_history(sessions[-MAX_SESSIONS:], path)
+
+
+def delete_session(started_at: float, path: Path = DEFAULT_HISTORY_PATH) -> bool:
+    """Removes the session whose started_at matches. Returns whether one was removed."""
+    sessions = load_history(path)
+    remaining = [s for s in sessions if s.get("started_at") != started_at]
+    if len(remaining) == len(sessions):
+        return False
+    save_history(remaining, path)
+    return True

@@ -10,8 +10,14 @@ const { contextBridge, ipcRenderer } = require("electron");
 contextBridge.exposeInMainWorld("bhai", {
   call: (name, args) => ipcRenderer.invoke("bhai:call", name, args),
   minimizeWindow: () => ipcRenderer.send("window:minimize"),
+  maximizeWindow: () => ipcRenderer.send("window:maximize"),
   closeWindow: () => ipcRenderer.send("window:close"),
   onNativeGlassStatus: (callback) => {
     ipcRenderer.on("native-glass-status", (_event, value) => callback(value));
   },
+  onWindowMaximizedStatus: (callback) => {
+    ipcRenderer.on("window-maximized-status", (_event, value) => callback(value));
+  },
+  setTrayState: (state) => ipcRenderer.send("tray:state", state),
+  openExternal: (url) => ipcRenderer.send("open-external", url),
 });
